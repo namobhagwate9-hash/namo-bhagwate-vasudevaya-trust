@@ -4125,20 +4125,6 @@ export const galleryData: GalleryItem[] = [
     "date": "2026"
   },
   {
-    "id": "photo-dec19-097",
-    "type": "photo",
-    "title": "Trust Seva & Spiritual Yatra (097)",
-    "titleHi": "ट्रस्ट सेवा एवं पावन यात्रा झलकियाँ (097)",
-    "event": "Trust Seva",
-    "eventHi": "ट्रस्ट सेवा",
-    "src": "/images/gallery/dec19/dec19-photo-097.jpg",
-    "thumbnail": "/images/gallery/dec19/dec19-photo-097.jpg",
-    "alt": "Trust Seva Photo 097 - Namo Bhagwate Vasudevaya Trust",
-    "focalPoint": "center",
-    "displayOrder": 0,
-    "date": "2026"
-  },
-  {
     "id": "video-dec19-049",
     "type": "video",
     "title": "Trust Seva & Spiritual Yatra (Video 49)",
