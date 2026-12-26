@@ -100,20 +100,6 @@ export const galleryData: GalleryItem[] = [
     "date": "2026"
   },
   {
-    "id": "photo-dec21-06",
-    "type": "photo",
-    "title": "Trust Seva & Spiritual Yatra (06)",
-    "titleHi": "ट्रस्ट सेवा एवं पावन यात्रा झलकियाँ (06)",
-    "event": "Trust Seva",
-    "eventHi": "ट्रस्ट सेवा",
-    "src": "/images/gallery/dec21/dec21-photo-06.jpeg",
-    "thumbnail": "/images/gallery/dec21/dec21-photo-06.jpeg",
-    "alt": "Trust Seva Photo 06 - Namo Bhagwate Vasudevaya Trust",
-    "focalPoint": "center",
-    "displayOrder": -87,
-    "date": "2026"
-  },
-  {
     "id": "video-bhagwat-new-01",
     "type": "video",
     "title": "Shrimad Bhagwat Katha (New Video 01)",
@@ -250,76 +236,6 @@ export const galleryData: GalleryItem[] = [
     "date": "2026"
   },
   {
-    "id": "photo-dec25-01",
-    "type": "photo",
-    "title": "Trust Seva & Community Outreach (01)",
-    "titleHi": "ट्रस्ट सेवा एवं जन कल्याण झलकियाँ (01)",
-    "event": "Trust Seva",
-    "eventHi": "ट्रस्ट सेवा",
-    "src": "/images/gallery/dec25/dec25-photo-01.jpg",
-    "thumbnail": "/images/gallery/dec25/dec25-photo-01.jpg",
-    "alt": "Trust Seva Dec 25 Photo 01 - Namo Bhagwate Vasudevaya Trust",
-    "focalPoint": "center",
-    "displayOrder": 0,
-    "date": "2026"
-  },
-  {
-    "id": "photo-dec25-02",
-    "type": "photo",
-    "title": "Trust Seva & Community Outreach (02)",
-    "titleHi": "ट्रस्ट सेवा एवं जन कल्याण झलकियाँ (02)",
-    "event": "Trust Seva",
-    "eventHi": "ट्रस्ट सेवा",
-    "src": "/images/gallery/dec25/dec25-photo-02.jpg",
-    "thumbnail": "/images/gallery/dec25/dec25-photo-02.jpg",
-    "alt": "Trust Seva Dec 25 Photo 02 - Namo Bhagwate Vasudevaya Trust",
-    "focalPoint": "center",
-    "displayOrder": 0,
-    "date": "2026"
-  },
-  {
-    "id": "photo-dec25-03",
-    "type": "photo",
-    "title": "Trust Seva & Community Outreach (03)",
-    "titleHi": "ट्रस्ट सेवा एवं जन कल्याण झलकियाँ (03)",
-    "event": "Trust Seva",
-    "eventHi": "ट्रस्ट सेवा",
-    "src": "/images/gallery/dec25/dec25-photo-03.jpg",
-    "thumbnail": "/images/gallery/dec25/dec25-photo-03.jpg",
-    "alt": "Trust Seva Dec 25 Photo 03 - Namo Bhagwate Vasudevaya Trust",
-    "focalPoint": "center",
-    "displayOrder": 0,
-    "date": "2026"
-  },
-  {
-    "id": "photo-dec25-04",
-    "type": "photo",
-    "title": "Trust Seva & Community Outreach (04)",
-    "titleHi": "ट्रस्ट सेवा एवं जन कल्याण झलकियाँ (04)",
-    "event": "Trust Seva",
-    "eventHi": "ट्रस्ट सेवा",
-    "src": "/images/gallery/dec25/dec25-photo-04.jpg",
-    "thumbnail": "/images/gallery/dec25/dec25-photo-04.jpg",
-    "alt": "Trust Seva Dec 25 Photo 04 - Namo Bhagwate Vasudevaya Trust",
-    "focalPoint": "center",
-    "displayOrder": 0,
-    "date": "2026"
-  },
-  {
-    "id": "photo-dec25-05",
-    "type": "photo",
-    "title": "Trust Seva & Community Outreach (05)",
-    "titleHi": "ट्रस्ट सेवा एवं जन कल्याण झलकियाँ (05)",
-    "event": "Trust Seva",
-    "eventHi": "ट्रस्ट सेवा",
-    "src": "/images/gallery/dec25/dec25-photo-05.jpg",
-    "thumbnail": "/images/gallery/dec25/dec25-photo-05.jpg",
-    "alt": "Trust Seva Dec 25 Photo 05 - Namo Bhagwate Vasudevaya Trust",
-    "focalPoint": "center",
-    "displayOrder": 0,
-    "date": "2026"
-  },
-  {
     "id": "photo-dec25-06",
     "type": "photo",
     "title": "Trust Seva & Community Outreach (06)",
@@ -344,38 +260,6 @@ export const galleryData: GalleryItem[] = [
     "thumbnail": "/images/gallery/dec25/dec25-photo-07.jpg",
     "alt": "Trust Seva Dec 25 Photo 07 - Namo Bhagwate Vasudevaya Trust",
     "focalPoint": "center",
-    "displayOrder": 0,
-    "date": "2026"
-  },
-  {
-    "id": "video-founder-dec18-01",
-    "type": "video",
-    "title": "Pujaniya Sadhvi Vijeshanand Saraswati Ji Spiritual Yatra (Video 01)",
-    "titleHi": "पूजनीय साध्वी विजेशानंद सरस्वती जी पावन यात्रा एवं सेवा (वीडियो 01)",
-    "event": "Pujaniya Sadhvi Vijeshanand Saraswati Ji",
-    "eventHi": "पूजनीय साध्वी विजेशानंद सरस्वती जी",
-    "src": "/videos/gallery/dec18-founder-video-01.mp4",
-    "thumbnail": "",
-    "alt": "Pujaniya Sadhvi Vijeshanand Saraswati Ji Video 01 - Namo Bhagwate Vasudevaya Trust",
-    "videoProvider": "mp4",
-    "focalPoint": "center",
-    "aspectRatio": "16/9",
-    "displayOrder": 0,
-    "date": "2026"
-  },
-  {
-    "id": "video-dec19-new-01",
-    "type": "video",
-    "title": "Trust Seva & Spiritual Yatra (Video 01)",
-    "titleHi": "ट्रस्ट सेवा एवं पावन यात्रा झलकियाँ (वीडियो 01)",
-    "event": "Trust Seva",
-    "eventHi": "ट्रस्ट सेवा",
-    "src": "/videos/gallery/dec19-new-video-01.mp4",
-    "thumbnail": "",
-    "alt": "Trust Seva New Video 01 - Namo Bhagwate Vasudevaya Trust",
-    "videoProvider": "mp4",
-    "focalPoint": "center",
-    "aspectRatio": "16/9",
     "displayOrder": 0,
     "date": "2026"
   },
@@ -1309,20 +1193,6 @@ export const galleryData: GalleryItem[] = [
     "date": "2026"
   },
   {
-    "id": "photo-dec19-new-040",
-    "type": "photo",
-    "title": "Trust Seva & Spiritual Yatra (040)",
-    "titleHi": "ट्रस्ट सेवा एवं पावन यात्रा झलकियाँ (040)",
-    "event": "Trust Seva",
-    "eventHi": "ट्रस्ट सेवा",
-    "src": "/images/gallery/dec19-new/dec19-new-photo-040.jpg",
-    "thumbnail": "/images/gallery/dec19-new/dec19-new-photo-040.jpg",
-    "alt": "Trust Seva New Photo 040 - Namo Bhagwate Vasudevaya Trust",
-    "focalPoint": "center",
-    "displayOrder": -95,
-    "date": "2026"
-  },
-  {
     "id": "photo-dec22-25",
     "type": "photo",
     "title": "Trust Seva & Spiritual Yatra (25)",
@@ -1894,20 +1764,6 @@ export const galleryData: GalleryItem[] = [
     "alt": "Trust Seva Photo 49 - Namo Bhagwate Vasudevaya Trust",
     "focalPoint": "50% 15%",
     "displayOrder": 0,
-    "date": "2026"
-  },
-  {
-    "id": "photo-dec19-new-057",
-    "type": "photo",
-    "title": "Trust Seva & Spiritual Yatra (057)",
-    "titleHi": "ट्रस्ट सेवा एवं पावन यात्रा झलकियाँ (057)",
-    "event": "Trust Seva",
-    "eventHi": "ट्रस्ट सेवा",
-    "src": "/images/gallery/dec19-new/dec19-new-photo-057.jpg",
-    "thumbnail": "/images/gallery/dec19-new/dec19-new-photo-057.jpg",
-    "alt": "Trust Seva New Photo 057 - Namo Bhagwate Vasudevaya Trust",
-    "focalPoint": "50% 15%",
-    "displayOrder": -99,
     "date": "2026"
   },
   {
@@ -3506,20 +3362,6 @@ export const galleryData: GalleryItem[] = [
     "alt": "Trust Seva Photo 056 - Namo Bhagwate Vasudevaya Trust",
     "focalPoint": "center",
     "displayOrder": 0,
-    "date": "2026"
-  },
-  {
-    "id": "photo-dec19-057",
-    "type": "photo",
-    "title": "Trust Seva & Spiritual Yatra (057)",
-    "titleHi": "ट्रस्ट सेवा एवं पावन यात्रा झलकियाँ (057)",
-    "event": "Trust Seva",
-    "eventHi": "ट्रस्ट सेवा",
-    "src": "/images/gallery/dec19/dec19-photo-057.jpg",
-    "thumbnail": "/images/gallery/dec19/dec19-photo-057.jpg",
-    "alt": "Trust Seva Photo 057 - Namo Bhagwate Vasudevaya Trust",
-    "focalPoint": "center",
-    "displayOrder": -98,
     "date": "2026"
   },
   {
@@ -5416,20 +5258,6 @@ export const galleryData: GalleryItem[] = [
     "alt": "Pujaniya Sadhvi Vijeshanand Saraswati Ji 051 - Namo Bhagwate Vasudevaya Trust",
     "focalPoint": "center",
     "displayOrder": -96,
-    "date": "2026"
-  },
-  {
-    "id": "photo-founder-dec18-052",
-    "type": "photo",
-    "title": "Pujaniya Sadhvi Vijeshanand Saraswati Ji Seva & Yatra (052)",
-    "titleHi": "पूजनीय साध्वी विजेशानंद सरस्वती जी पावन झलकियाँ (052)",
-    "event": "Pujaniya Sadhvi Vijeshanand Saraswati Ji",
-    "eventHi": "पूजनीय साध्वी विजेशानंद सरस्वती जी",
-    "src": "/images/gallery/founder/dec18-founder-052.jpg",
-    "thumbnail": "/images/gallery/founder/dec18-founder-052.jpg",
-    "alt": "Pujaniya Sadhvi Vijeshanand Saraswati Ji 052 - Namo Bhagwate Vasudevaya Trust",
-    "focalPoint": "50% 15%",
-    "displayOrder": -94,
     "date": "2026"
   },
   {
