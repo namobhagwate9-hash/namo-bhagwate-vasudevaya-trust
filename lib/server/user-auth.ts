@@ -118,21 +118,37 @@ export async function findOrCreateMemberUser(details: {
   state?: string | null;
   city?: string | null;
   password?: string | null;
-}): Promise<{ userId: string; isNewUser: boolean }> {
+}): Promise<{ userId: string; isNewUser: boolean; sessionToken?: string }> {
   const email = details.email.trim().toLowerCase();
-  const existing = await prisma.user.findUnique({
-    where: { email },
-    select: { id: true },
-  });
-  if (existing) {
-    return { userId: existing.id, isNewUser: false };
-  }
-
   const rawPassword =
     details.password && details.password.trim().length >= 6
       ? details.password.trim()
-      : randomBytes(32).toString("hex");
-  const passwordHash = await hashPassword(rawPassword);
+      : undefined;
+
+  const existing = await prisma.user.findUnique({
+    where: { email },
+    select: { id: true, passwordHash: true },
+  });
+  if (existing) {
+    let sessionToken: string | undefined;
+    if (rawPassword) {
+      const isPlaceholder =
+        existing.passwordHash.startsWith("oauth$") || !existing.passwordHash.startsWith("scrypt$");
+      if (isPlaceholder) {
+        await prisma.user.update({
+          where: { id: existing.id },
+          data: { passwordHash: await hashPassword(rawPassword) },
+        });
+        sessionToken = await createUserSession(existing.id, { provider: "PASSWORD", registered: false });
+      } else if (await verifyPassword(rawPassword, existing.passwordHash)) {
+        sessionToken = await createUserSession(existing.id, { provider: "PASSWORD", registered: false });
+      }
+    }
+    return { userId: existing.id, isNewUser: false, sessionToken };
+  }
+
+  const passwordToHash = rawPassword ?? randomBytes(32).toString("hex");
+  const passwordHash = await hashPassword(passwordToHash);
   const created = await prisma.user.create({
     data: {
       name: details.name.trim(),
@@ -145,8 +161,8 @@ export async function findOrCreateMemberUser(details: {
     select: { id: true },
   });
 
-  await createUserSession(created.id, { provider: "PASSWORD", registered: true });
-  return { userId: created.id, isNewUser: true };
+  const sessionToken = await createUserSession(created.id, { provider: "PASSWORD", registered: true });
+  return { userId: created.id, isNewUser: true, sessionToken };
 }
 
 export type CurrentUser = NonNullable<Awaited<ReturnType<typeof getCurrentUser>>>;

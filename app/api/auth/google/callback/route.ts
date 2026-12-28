@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { cookies } from "next/headers";
 import { randomBytes } from "node:crypto";
 import { prisma } from "@/lib/server/prisma";
-import { createUserSession } from "@/lib/server/user-auth";
+import { createUserSession, USER_SESSION_COOKIE } from "@/lib/server/user-auth";
 import { getBaseUrl } from "@/lib/server/http";
 
 export const dynamic = "force-dynamic";
@@ -121,13 +121,22 @@ export async function GET(request: Request) {
       });
     }
 
-    // Create session and set cookie
-    await createUserSession(user.id, { provider: "GOOGLE", registered });
+    // Create session and set cookie directly on redirect response
+    const token = await createUserSession(user.id, { provider: "GOOGLE", registered });
 
     const savedReturnUrl = store.get("nbvt_oauth_return_url")?.value || "/";
-    store.delete("nbvt_oauth_return_url");
+    const response = NextResponse.redirect(new URL(savedReturnUrl, appUrl));
+    response.cookies.set(USER_SESSION_COOKIE, token, {
+      httpOnly: true,
+      secure: process.env.NODE_ENV === "production",
+      sameSite: "lax",
+      path: "/",
+      maxAge: 30 * 24 * 60 * 60,
+    });
+    response.cookies.delete("nbvt_oauth_state");
+    response.cookies.delete("nbvt_oauth_return_url");
 
-    return NextResponse.redirect(new URL(savedReturnUrl, appUrl));
+    return response;
   } catch (err: unknown) {
     console.error("Google callback error:", err);
     return NextResponse.redirect(

@@ -1,3 +1,4 @@
+import { NextResponse } from "next/server";
 import { after } from "next/server";
 import { findPlan } from "@/lib/donation-config";
 import { createDonationSchema } from "@/lib/validation/donation";
@@ -6,7 +7,7 @@ import { sendApprovalRequestEmail } from "@/lib/server/email";
 import { env } from "@/lib/server/env";
 import { isUniqueViolation, jsonError } from "@/lib/server/http";
 import { prisma } from "@/lib/server/prisma";
-import { findOrCreateMemberUser, getCurrentUser } from "@/lib/server/user-auth";
+import { findOrCreateMemberUser, getCurrentUser, USER_SESSION_COOKIE } from "@/lib/server/user-auth";
 import { clientIp, rateLimit, tooManyRequests } from "@/lib/server/rate-limit";
 
 // Gives the background approval email time to send on serverless hosts.
@@ -49,14 +50,16 @@ export async function POST(request: Request) {
   const isMembershipFlow = Boolean(plan || program?.startsWith("National Service Cell"));
 
   let resolvedUserId = user?.id ?? null;
+  let newSessionToken: string | undefined;
   if (!resolvedUserId && isMembershipFlow && email) {
-    const { userId } = await findOrCreateMemberUser({
+    const { userId, sessionToken } = await findOrCreateMemberUser({
       name,
       email,
       phone: mobile,
       password: rawPassword,
     });
     resolvedUserId = userId;
+    newSessionToken = sessionToken;
   }
   // Membership prices always come from the server-side plan list.
   const rupees = plan ? plan.price : amount!;
@@ -129,7 +132,7 @@ export async function POST(request: Request) {
         const created = await prisma.donation.findUniqueOrThrow({ where: { donationId } });
         await sendApprovalRequestEmail(created, approveUrl);
       });
-      return Response.json(
+      const res = NextResponse.json(
         {
           donationId,
           amount: amountPaise / 100,
@@ -142,6 +145,16 @@ export async function POST(request: Request) {
         },
         { status: 201, headers: { "Cache-Control": "no-store" } },
       );
+      if (newSessionToken) {
+        res.cookies.set(USER_SESSION_COOKIE, newSessionToken, {
+          httpOnly: true,
+          secure: process.env.NODE_ENV === "production",
+          sameSite: "lax",
+          path: "/",
+          maxAge: 30 * 24 * 60 * 60,
+        });
+      }
+      return res;
     } catch (e) {
       if (attempt < 3 && isUniqueViolation(e, "donationId")) continue;
       throw e;

@@ -298,7 +298,7 @@ export default function DonateModal({ minAmount }: { minAmount: number }) {
         }
         if (!res.ok) return;
         const data = await res.json();
-      void refreshUser();
+      await refreshUser();
         if (stopped) return;
         if (data.status === "PENDING_VERIFICATION" && step === "PAY") {
           // Marked as paid from another tab: hide the QR here too.
@@ -468,7 +468,7 @@ export default function DonateModal({ minAmount }: { minAmount: number }) {
         return;
       }
       const data = await res.json();
-      void refreshUser();
+      await refreshUser();
       const s: PaymentSession = {
         donationId: data.donationId,
         submitToken: data.submitToken,
@@ -508,7 +508,7 @@ export default function DonateModal({ minAmount }: { minAmount: number }) {
         return;
       }
       const data = await res.json();
-      void refreshUser();
+      await refreshUser();
       if (data.status === "VERIFIED") {
         clearSaved();
         setStep("DONE");

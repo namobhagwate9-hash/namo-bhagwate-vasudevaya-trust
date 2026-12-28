@@ -22,23 +22,6 @@ export async function GET(request: Request) {
   const finalDestination = returnUrl;
 
   const state = randomBytes(16).toString("hex");
-  const store = await cookies();
-  store.set("nbvt_oauth_state", state, {
-    httpOnly: true,
-    secure: process.env.NODE_ENV === "production",
-    maxAge: 600,
-    path: "/",
-    sameSite: "lax",
-  });
-
-  store.set("nbvt_oauth_return_url", finalDestination, {
-    httpOnly: true,
-    secure: process.env.NODE_ENV === "production",
-    maxAge: 600,
-    path: "/",
-    sameSite: "lax",
-  });
-
   const params = new URLSearchParams({
     client_id: clientId,
     redirect_uri: redirectUri,
@@ -49,5 +32,15 @@ export async function GET(request: Request) {
     state,
   });
 
-  return NextResponse.redirect(`https://accounts.google.com/o/oauth2/v2/auth?${params.toString()}`);
+  const response = NextResponse.redirect(`https://accounts.google.com/o/oauth2/v2/auth?${params.toString()}`);
+  const cookieOpts = {
+    httpOnly: true,
+    secure: process.env.NODE_ENV === "production",
+    maxAge: 600,
+    path: "/",
+    sameSite: "lax" as const,
+  };
+  response.cookies.set("nbvt_oauth_state", state, cookieOpts);
+  response.cookies.set("nbvt_oauth_return_url", finalDestination, cookieOpts);
+  return response;
 }
