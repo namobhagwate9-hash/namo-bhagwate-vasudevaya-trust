@@ -2,6 +2,7 @@
 
 import React, { useEffect, useState } from "react";
 import Image from "next/image";
+import { useRouter } from "next/navigation";
 import { QRCodeSVG } from "qrcode.react";
 import { X, Heart, ShieldCheck, Copy, Check, Loader2, CheckCircle2, Award, IndianRupee, Clock } from "lucide-react";
 import { useApp } from "@/context/AppContext";
@@ -100,6 +101,7 @@ async function readError(res: Response) {
 }
 
 export default function DonateModal({ minAmount }: { minAmount: number }) {
+  const router = useRouter();
   const { donateModal, closeDonateModal, lang, refreshUser } = useApp();
   const hi = lang === "hi";
 
@@ -164,7 +166,10 @@ export default function DonateModal({ minAmount }: { minAmount: number }) {
     donateModal.isMembership || donateModal.program?.toLowerCase().includes("membership"),
   );
   const isEbook = Boolean(
-    donateModal.program?.includes("E-Book") || donateModal.program?.includes("ई-बुक"),
+    donateModal.program?.includes("E-Book") ||
+      donateModal.program?.includes("ई-बुक") ||
+      session?.program?.includes("E-Book") ||
+      session?.program?.includes("ई-बुक"),
   );
   const plan = MEMBERSHIP_PLANS.find((p) => p.id === planId) ?? MEMBERSHIP_PLANS[0];
   const activePresetAmounts: number[] =
@@ -315,6 +320,10 @@ export default function DonateModal({ minAmount }: { minAmount: number }) {
           setStep("SUBMITTED");
         } else if (data.status === "VERIFIED") {
           clearSaved();
+          if (!isEbook) {
+            redirectToProfile();
+            return;
+          }
           setEmailSent(data.emailStatus === "SENT");
           setCertificateUrl(data.certificateUrl ?? null);
           setPassUrl(data.passUrl ?? null);
@@ -336,6 +345,13 @@ export default function DonateModal({ minAmount }: { minAmount: number }) {
   }, [donateModal.isOpen, session, step]);
 
   if (!donateModal.isOpen) return null;
+
+  function redirectToProfile() {
+    resetAll();
+    closeDonateModal();
+    router.push("/account");
+    router.refresh();
+  }
 
   function handleClose() {
     // Once submitted, the Trust takes it from here (confirmation goes by email),
@@ -520,6 +536,10 @@ export default function DonateModal({ minAmount }: { minAmount: number }) {
       await refreshUser();
       if (data.status === "VERIFIED") {
         clearSaved();
+        if (!isEbook) {
+          redirectToProfile();
+          return;
+        }
         setStep("DONE");
       } else if (data.status === "CANCELLED" || data.status === "REJECTED") {
         clearSaved();
