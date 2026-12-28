@@ -9,6 +9,7 @@ export interface DonorPrefill {
   email?: string;
   mobile?: string;
   password?: string;
+  aadhaarNumber?: string;
 }
 
 interface DonateModalState {

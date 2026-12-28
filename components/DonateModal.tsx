@@ -205,6 +205,7 @@ export default function DonateModal({ minAmount }: { minAmount: number }) {
         if (prefill?.name) setDonorName(prefill.name);
         if (prefill?.email) setDonorEmail(prefill.email);
         if (prefill?.mobile) setDonorPhone(prefill.mobile);
+        if (prefill?.aadhaarNumber) setAadhaarNumber(prefill.aadhaarNumber);
         if (requestedPlan) {
           setPlanId(requestedPlan.id);
         } else {

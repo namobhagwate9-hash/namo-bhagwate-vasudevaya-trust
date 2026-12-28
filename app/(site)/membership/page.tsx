@@ -1,11 +1,11 @@
 "use client";
 
-import React, { Suspense, useState } from "react";
+import React, { useEffect, useState } from "react";
 import Image from "next/image";
 import { Shield, Heart, Users, BookOpen, Check, ShieldCheck, ArrowRight, HandHeart, Award, CheckCircle2, Scroll, Copy, CheckCheck, QrCode } from "lucide-react";
 import { useApp } from "@/context/AppContext";
 import MemberCarousel from "@/components/MemberCarousel";
-import ServiceCellJoinForm from "@/components/ServiceCellJoinForm";
+import { SERVICE_CELLS } from "@/lib/service-cells";
 import { MEMBERSHIP_PLANS, findPlan, formatINR } from "@/lib/donation-config";
 import {
   TextReveal,
@@ -31,12 +31,12 @@ export default function MembershipPage() {
   const [aadhaarNumber, setAadhaarNumber] = useState("");
   const [accountPassword, setAccountPassword] = useState("");
   const [planId, setPlanId] = useState<string>(MEMBERSHIP_PLANS[0].id);
+  const [selectedCell, setSelectedCell] = useState<string>("");
   const [formData, setFormData] = useState({
     fullName: "",
     guardianName: "",
     gender: "",
     caste: "",
-    gotra: "",
     email: "",
     phone: "",
     dob: "",
@@ -47,8 +47,20 @@ export default function MembershipPage() {
     pincode: "",
     occupation: "",
     occupationDetails: "",
+    education: "",
+    skills: "",
+    timeCommitment: "",
+    experience: "",
     photoName: "",
   });
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const cellSlug = new URLSearchParams(window.location.search).get("cell");
+    if (cellSlug && SERVICE_CELLS.some((c) => c.slug === cellSlug)) {
+      setSelectedCell(cellSlug);
+    }
+  }, []);
   const [copiedUpi, setCopiedUpi] = useState(false);
 
   const handleCopyUpi = () => {
@@ -170,14 +182,33 @@ export default function MembershipPage() {
     } else if (field === "phone") {
       const err = validateMobile(formData.phone, true);
       setErrors((prev) => ({ ...prev, phone: err || undefined }));
+    } else if (field === "aadhaar") {
+      const err =
+        aadhaarNumber.trim().length !== 12
+          ? lang === "hi"
+            ? "12 अंकों का वैध आधार नंबर दर्ज करें।"
+            : "Please enter a valid 12-digit Aadhaar number."
+          : null;
+      setErrors((prev) => ({ ...prev, aadhaar: err || undefined }));
     }
   };
 
   const handleFormSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+    const cellErr = !selectedCell
+      ? lang === "hi"
+        ? "कृपया अपना सेवा प्रकोष्ठ चुनें।"
+        : "Please select your preferred Service Cell."
+      : null;
     const nameErr = validateName(formData.fullName);
     const emailErr = formData.email ? validateEmail(formData.email) : null;
     const phoneErr = validateMobile(formData.phone, true);
+    const aadhaarErr =
+      aadhaarNumber.trim().length !== 12
+        ? lang === "hi"
+          ? "12 अंकों का वैध आधार नंबर दर्ज करें।"
+          : "Please enter a valid 12-digit Aadhaar number."
+        : null;
 
     const passwordErr =
       !user && accountPassword.trim().length < 6
@@ -186,21 +217,27 @@ export default function MembershipPage() {
           : "Password must be at least 6 characters."
         : null;
 
-    if (nameErr || emailErr || phoneErr || passwordErr) {
+    if (cellErr || nameErr || emailErr || phoneErr || aadhaarErr || passwordErr) {
       setErrors({
+        cell: cellErr || undefined,
         fullName: nameErr || undefined,
         email: emailErr || undefined,
         phone: phoneErr || undefined,
+        aadhaar: aadhaarErr || undefined,
         password: passwordErr || undefined,
       });
-      if (nameErr) document.getElementById("mem-fullname")?.focus();
+      if (cellErr) document.getElementById("mem-service-cell")?.focus();
+      else if (nameErr) document.getElementById("mem-fullname")?.focus();
       else if (emailErr) document.getElementById("mem-email")?.focus();
       else if (phoneErr) document.getElementById("mem-phone")?.focus();
+      else if (aadhaarErr) document.getElementById("mem-aadhaar")?.focus();
       else if (passwordErr) document.getElementById("mem-password")?.focus();
       return;
     }
 
     const plan = MEMBERSHIP_PLANS.find((p) => p.id === planId) ?? MEMBERSHIP_PLANS[0];
+    const cellObj = SERVICE_CELLS.find((c) => c.slug === selectedCell);
+    const programTitle = cellObj ? `${plan.name} — ${cellObj.titleEn}` : plan.name;
 
     // Scroll to the QR payment card smoothly
     const qrSection = document.getElementById("payment-qr");
@@ -208,11 +245,12 @@ export default function MembershipPage() {
       qrSection.scrollIntoView({ behavior: "smooth" });
     }
 
-    openDonateModal(plan.name, plan.price, true, {
+    openDonateModal(programTitle, plan.price, true, {
       name: sanitizeName(formData.fullName),
       email: formData.email ? sanitizeEmail(formData.email) : undefined,
       mobile: sanitizeMobile(formData.phone),
       password: accountPassword.trim().length >= 6 ? accountPassword.trim() : undefined,
+      aadhaarNumber: aadhaarNumber.trim(),
     });
   };
 
@@ -588,6 +626,38 @@ export default function MembershipPage() {
                 </div>
               </fieldset>
 
+              {/* Preferred National Service Cell (Required Dropdown) */}
+              <div id="join-service-cell" className="scroll-mt-24">
+                <label htmlFor="mem-service-cell" className="block text-xs font-bold uppercase tracking-wider text-[#1F1712] mb-2">
+                  {lang === "hi" ? "अपना सेवा प्रकोष्ठ चुनें" : "Select Preferred Service Cell"}{" "}
+                  <span className="text-red-500">*</span>
+                </label>
+                <select
+                  id="mem-service-cell"
+                  required
+                  value={selectedCell}
+                  onChange={(e) => {
+                    setSelectedCell(e.target.value);
+                    if (errors.cell && e.target.value) {
+                      setErrors((prev) => ({ ...prev, cell: undefined }));
+                    }
+                  }}
+                  className="w-full h-11 px-3.5 bg-white border border-[#D1D5DB] focus:border-[#E86F1D] focus:ring-1 focus:ring-[#E86F1D] rounded-lg text-sm font-medium text-[#1F1712] outline-none transition-all cursor-pointer"
+                >
+                  <option value="">
+                    {lang === "hi" ? "-- सेवा प्रकोष्ठ चुनें --" : "-- Select Service Cell --"}
+                  </option>
+                  {SERVICE_CELLS.map((cell) => (
+                    <option key={cell.slug} value={cell.slug}>
+                      {cell.number}. {lang === "hi" ? cell.titleHi : cell.titleEn}
+                    </option>
+                  ))}
+                </select>
+                {errors.cell && (
+                  <p className="mt-1 text-xs font-semibold text-red-600">{errors.cell}</p>
+                )}
+              </div>
+
               {/* SECTION 1: PERSONAL DETAILS */}
               <div className="space-y-5 pt-4 border-t border-[#F3F4F6]">
                 <h3 className="font-editorial text-xl font-bold text-[#E86F1D]">
@@ -597,7 +667,7 @@ export default function MembershipPage() {
                 {/* Photo Upload */}
                 <div>
                   <label className="block text-xs font-bold text-[#1F1712] mb-1.5">
-                    {lang === "hi" ? "फोटो" : "Photo"}
+                    {lang === "hi" ? "फोटो (वैकल्पिक)" : "Photo (optional)"}
                   </label>
                   <div className="border border-dashed border-[#E86F1D] rounded-md px-3 py-2 bg-white inline-flex items-center gap-2.5">
                     <label className="inline-flex items-center px-3 py-1 rounded border border-[#D1D5DB] bg-[#F9FAFB] hover:bg-[#F3F4F6] text-xs font-semibold text-[#1F1712] cursor-pointer transition-colors">
@@ -648,7 +718,7 @@ export default function MembershipPage() {
 
                   <div>
                     <label htmlFor="mem-guardian" className="block text-xs font-bold text-[#1F1712] mb-1.5">
-                      {lang === "hi" ? "पिता / पति का नाम" : "S/o, W/o, D/o"}
+                      {lang === "hi" ? "पिता / पति का नाम (वैकल्पिक)" : "S/o, W/o, D/o (optional)"}
                     </label>
                     <input
                       id="mem-guardian"
@@ -679,11 +749,11 @@ export default function MembershipPage() {
                   </div>
                 </div>
 
-                {/* Row 2: Caste, Gotra, Email (3 Equal Columns) */}
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 sm:gap-5">
+                {/* Row 2: Caste, Email (2 Equal Columns) */}
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-5">
                   <div>
                     <label htmlFor="mem-caste" className="block text-xs font-bold text-[#1F1712] mb-1.5">
-                      {lang === "hi" ? "जाति" : "Caste"}
+                      {lang === "hi" ? "जाति (वैकल्पिक)" : "Caste (optional)"}
                     </label>
                     <input
                       id="mem-caste"
@@ -697,23 +767,8 @@ export default function MembershipPage() {
                   </div>
 
                   <div>
-                    <label htmlFor="mem-gotra" className="block text-xs font-bold text-[#1F1712] mb-1.5">
-                      {lang === "hi" ? "गोत्र" : "Gotra"}
-                    </label>
-                    <input
-                      id="mem-gotra"
-                      type="text"
-                      maxLength={40}
-                      placeholder={lang === "hi" ? "गोत्र" : "Gotra"}
-                      value={formData.gotra}
-                      onChange={(e) => setFormData({ ...formData, gotra: e.target.value })}
-                      className="w-full h-11 px-3.5 bg-white border border-[#D1D5DB] focus:border-[#E86F1D] focus:ring-1 focus:ring-[#E86F1D] rounded-lg text-sm text-[#1F1712] placeholder:text-[#9CA3AF] outline-none transition-all"
-                    />
-                  </div>
-
-                  <div>
                     <label htmlFor="mem-email" className="block text-xs font-bold text-[#1F1712] mb-1.5">
-                      {lang === "hi" ? "ईमेल" : "Email"}
+                      {lang === "hi" ? "ईमेल (वैकल्पिक)" : "Email (optional)"}
                     </label>
                     <input
                       id="mem-email"
@@ -777,7 +832,7 @@ export default function MembershipPage() {
 
                   <div>
                     <label htmlFor="mem-dob" className="block text-xs font-bold text-[#1F1712] mb-1.5">
-                      {lang === "hi" ? "जन्म तिथि" : "Date of Birth"}
+                      {lang === "hi" ? "जन्म तिथि (वैकल्पिक)" : "Date of Birth (optional)"}
                     </label>
                     <input
                       id="mem-dob"
@@ -790,18 +845,29 @@ export default function MembershipPage() {
 
                   <div>
                     <label htmlFor="mem-aadhaar" className="block text-xs font-bold text-[#1F1712] mb-1.5">
-                      {lang === "hi" ? "आधार नंबर (वैकल्पिक)" : "Aadhaar Number (optional)"}
+                      {lang === "hi" ? "आधार नंबर" : "Aadhaar Number"} <span className="text-red-500">*</span>
                     </label>
                     <input
                       id="mem-aadhaar"
                       type="text"
                       inputMode="numeric"
+                      required
                       maxLength={12}
                       placeholder={lang === "hi" ? "12 अंकों का आधार नंबर" : "12-digit Aadhaar Number"}
                       value={aadhaarNumber}
-                      onChange={(e) => setAadhaarNumber(e.target.value.replace(/\D/g, "").slice(0, 12))}
+                      onChange={(e) => {
+                        const val = e.target.value.replace(/\D/g, "").slice(0, 12);
+                        setAadhaarNumber(val);
+                        if (errors.aadhaar && val.length === 12) {
+                          setErrors((prev) => ({ ...prev, aadhaar: undefined }));
+                        }
+                      }}
+                      onBlur={() => handleBlur("aadhaar")}
                       className="w-full h-11 px-3.5 bg-white border border-[#D1D5DB] focus:border-[#E86F1D] focus:ring-1 focus:ring-[#E86F1D] rounded-lg text-sm text-[#1F1712] placeholder:text-[#9CA3AF] outline-none transition-all tabular-nums"
                     />
+                    {errors.aadhaar && (touched.aadhaar || errors.aadhaar) && (
+                      <p className="mt-1 text-xs font-semibold text-red-600">{errors.aadhaar}</p>
+                    )}
                   </div>
                 </div>
               </div>
@@ -870,7 +936,7 @@ export default function MembershipPage() {
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 sm:gap-5">
                   <div>
                     <label htmlFor="mem-ward" className="block text-xs font-bold text-[#1F1712] mb-1.5">
-                      {lang === "hi" ? "वार्ड नंबर" : "Ward Number"}
+                      {lang === "hi" ? "वार्ड नंबर (वैकल्पिक)" : "Ward Number (optional)"}
                     </label>
                     <input
                       id="mem-ward"
@@ -885,7 +951,7 @@ export default function MembershipPage() {
 
                   <div>
                     <label htmlFor="mem-pincode" className="block text-xs font-bold text-[#1F1712] mb-1.5">
-                      {lang === "hi" ? "पिनकोड" : "Pincode"}
+                      {lang === "hi" ? "पिनकोड (वैकल्पिक)" : "Pincode (optional)"}
                     </label>
                     <input
                       id="mem-pincode"
@@ -931,7 +997,7 @@ export default function MembershipPage() {
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-5">
                   <div>
                     <label htmlFor="mem-occupation" className="block text-xs font-bold text-[#1F1712] mb-1.5">
-                      {lang === "hi" ? "व्यवसाय" : "Occupation"}
+                      {lang === "hi" ? "व्यवसाय (वैकल्पिक)" : "Occupation (optional)"}
                     </label>
                     <select
                       id="mem-occupation"
@@ -954,7 +1020,7 @@ export default function MembershipPage() {
 
                   <div>
                     <label htmlFor="mem-occ-details" className="block text-xs font-bold text-[#1F1712] mb-1.5">
-                      {lang === "hi" ? "व्यवसाय का विवरण" : "Occupation Details"}
+                      {lang === "hi" ? "व्यवसाय का विवरण (वैकल्पिक)" : "Occupation Details (optional)"}
                     </label>
                     <input
                       id="mem-occ-details"
@@ -962,6 +1028,72 @@ export default function MembershipPage() {
                       placeholder={lang === "hi" ? "विवरण दर्ज करें" : "Mention Details"}
                       value={formData.occupationDetails}
                       onChange={(e) => setFormData({ ...formData, occupationDetails: e.target.value })}
+                      className="w-full h-11 px-3.5 bg-white border border-[#D1D5DB] focus:border-[#E86F1D] focus:ring-1 focus:ring-[#E86F1D] rounded-lg text-sm text-[#1F1712] placeholder:text-[#9CA3AF] outline-none transition-all"
+                    />
+                  </div>
+                </div>
+
+                {/* Row 4: Education, Special Skill / Expertise */}
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-5">
+                  <div>
+                    <label htmlFor="mem-education" className="block text-xs font-bold text-[#1F1712] mb-1.5">
+                      {lang === "hi" ? "शैक्षणिक योग्यता (वैकल्पिक)" : "Education (optional)"}
+                    </label>
+                    <input
+                      id="mem-education"
+                      type="text"
+                      maxLength={80}
+                      placeholder={lang === "hi" ? "उच्चतम शैक्षणिक योग्यता" : "Highest educational qualification"}
+                      value={formData.education}
+                      onChange={(e) => setFormData({ ...formData, education: e.target.value })}
+                      className="w-full h-11 px-3.5 bg-white border border-[#D1D5DB] focus:border-[#E86F1D] focus:ring-1 focus:ring-[#E86F1D] rounded-lg text-sm text-[#1F1712] placeholder:text-[#9CA3AF] outline-none transition-all"
+                    />
+                  </div>
+
+                  <div>
+                    <label htmlFor="mem-skills" className="block text-xs font-bold text-[#1F1712] mb-1.5">
+                      {lang === "hi" ? "विशेष कौशल / विशेषज्ञता (वैकल्पिक)" : "Special Skill / Expertise (optional)"}
+                    </label>
+                    <input
+                      id="mem-skills"
+                      type="text"
+                      maxLength={100}
+                      placeholder={lang === "hi" ? "कानून, चिकित्सा, शिक्षा, प्रशासन आदि" : "Law, medical, teaching, admin, etc."}
+                      value={formData.skills}
+                      onChange={(e) => setFormData({ ...formData, skills: e.target.value })}
+                      className="w-full h-11 px-3.5 bg-white border border-[#D1D5DB] focus:border-[#E86F1D] focus:ring-1 focus:ring-[#E86F1D] rounded-lg text-sm text-[#1F1712] placeholder:text-[#9CA3AF] outline-none transition-all"
+                    />
+                  </div>
+                </div>
+
+                {/* Row 5: Time Commitment, Prior Social Service Experience */}
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-5">
+                  <div>
+                    <label htmlFor="mem-time" className="block text-xs font-bold text-[#1F1712] mb-1.5">
+                      {lang === "hi" ? "समय योगदान (वैकल्पिक)" : "Time Commitment (optional)"}
+                    </label>
+                    <input
+                      id="mem-time"
+                      type="text"
+                      maxLength={80}
+                      placeholder={lang === "hi" ? "जैसे: सप्ताहांत / सप्ताह में 4 घंटे" : "e.g. Weekends / 4 hours per week"}
+                      value={formData.timeCommitment}
+                      onChange={(e) => setFormData({ ...formData, timeCommitment: e.target.value })}
+                      className="w-full h-11 px-3.5 bg-white border border-[#D1D5DB] focus:border-[#E86F1D] focus:ring-1 focus:ring-[#E86F1D] rounded-lg text-sm text-[#1F1712] placeholder:text-[#9CA3AF] outline-none transition-all"
+                    />
+                  </div>
+
+                  <div>
+                    <label htmlFor="mem-experience" className="block text-xs font-bold text-[#1F1712] mb-1.5">
+                      {lang === "hi" ? "पूर्व समाज सेवा अनुभव (वैकल्पिक)" : "Prior Social Service Experience (optional)"}
+                    </label>
+                    <input
+                      id="mem-experience"
+                      type="text"
+                      maxLength={200}
+                      placeholder={lang === "hi" ? "पूर्व सामाजिक या सामुदायिक सेवा का विवरण" : "Briefly describe any previous social or community service experience"}
+                      value={formData.experience}
+                      onChange={(e) => setFormData({ ...formData, experience: e.target.value })}
                       className="w-full h-11 px-3.5 bg-white border border-[#D1D5DB] focus:border-[#E86F1D] focus:ring-1 focus:ring-[#E86F1D] rounded-lg text-sm text-[#1F1712] placeholder:text-[#9CA3AF] outline-none transition-all"
                     />
                   </div>
@@ -1085,11 +1217,6 @@ export default function MembershipPage() {
           </div>
         </div>
       </section>
-
-      {/* NATIONAL SERVICE CELL JOIN FORM */}
-      <Suspense fallback={null}>
-        <ServiceCellJoinForm />
-      </Suspense>
     </div>
   );
 }
