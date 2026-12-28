@@ -24,9 +24,17 @@ import { useSmoothScroll } from "@/components/animation/SmoothScrollProvider";
 // wait for any result from the app. The link carries only the fields a hand-typed payment has
 // (UPI ID, name, amount, note). Note: the payee's bank must allow payments opened from a link
 // ("UPI intent"); the Trust's current Yes Bank QR-only UPI ID declines them after the PIN.
-function upiPayLinks(s: { upiId: string; upiName: string; amount: number; donationId: string }) {
+function upiPayLinks(s: { upiId: string; upiName: string; amount: number; donationId: string; qrData?: string }) {
   const enc = (v: string) => encodeURIComponent(v).replace(/%40/g, "@");
-  const query = `pa=${enc(s.upiId)}&pn=${enc(s.upiName)}&am=${s.amount.toFixed(2)}&cu=INR&tn=${enc(s.donationId)}`;
+  let mc = "";
+  if (s.qrData) {
+    try {
+      const q = s.qrData.split("?")[1] || "";
+      mc = new URLSearchParams(q).get("mc") || "";
+    } catch {}
+  }
+  const mcParam = mc ? `&mc=${enc(mc)}` : "";
+  const query = `pa=${enc(s.upiId)}&pn=${enc(s.upiName)}${mcParam}&am=${s.amount.toFixed(2)}&cu=INR&tn=${enc(s.donationId)}`;
   const isAndroid = typeof navigator !== "undefined" && /android/i.test(navigator.userAgent);
   const android = (pkg: string) => `intent://pay?${query}#Intent;scheme=upi;package=${pkg};end`;
   return [
