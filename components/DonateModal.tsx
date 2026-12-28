@@ -863,8 +863,8 @@ export default function DonateModal({ minAmount }: { minAmount: number }) {
                     <div className="relative w-11 h-11 md:w-14 md:h-14 shrink-0 rounded-full border-[3px] md:border-4 border-[#14532D] bg-white overflow-hidden shadow">
                       <Image src="/images/logo.jpg" alt="Namo Bhagwate Vasudevaya Trust emblem" fill sizes="56px" className="object-cover" />
                     </div>
-                    <h4 className="font-sans text-lg md:text-xl leading-tight font-extrabold tracking-tight uppercase text-[#14532D] text-left">
-                      {hi ? "नमो भगवते ट्रस्ट" : "Namo Bhagwate Trust"}
+                    <h4 className="font-sans text-base md:text-[17px] leading-tight font-extrabold tracking-tight uppercase text-[#14532D] text-left">
+                      {hi ? "नमो भगवते वासुदेवाय ट्रस्ट" : "Namo Bhagwate Vasudevaya Trust"}
                     </h4>
                   </div>
 

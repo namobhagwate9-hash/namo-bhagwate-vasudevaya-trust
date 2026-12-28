@@ -354,8 +354,8 @@ export default function CartDrawer() {
                           className="object-cover"
                         />
                       </div>
-                      <h4 className="font-sans text-base sm:text-lg leading-tight font-extrabold tracking-tight uppercase text-[#14532D] text-left">
-                        Namo Bhagwate Trust
+                      <h4 className="font-sans text-sm sm:text-base leading-tight font-extrabold tracking-tight uppercase text-[#14532D] text-left">
+                        Namo Bhagwate Vasudevaya Trust
                       </h4>
                     </div>
 
