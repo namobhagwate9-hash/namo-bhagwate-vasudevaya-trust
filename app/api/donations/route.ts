@@ -1,9 +1,7 @@
 import { NextResponse } from "next/server";
-import { after } from "next/server";
 import { findPlan } from "@/lib/donation-config";
 import { createDonationSchema } from "@/lib/validation/donation";
-import { approvalLink, approvalToken, buildUpiUri, generateDonationId, generateToken, sha256 } from "@/lib/server/donation";
-import { sendApprovalRequestEmail } from "@/lib/server/email";
+import { approvalToken, buildUpiUri, generateDonationId, generateToken, sha256 } from "@/lib/server/donation";
 import { env } from "@/lib/server/env";
 import { isUniqueViolation, jsonError } from "@/lib/server/http";
 import { prisma } from "@/lib/server/prisma";
@@ -125,13 +123,7 @@ export async function POST(request: Request) {
           },
         }).catch((e) => console.error("[donations] member create failed:", e));
       }
-      // Tell the approvers right away, so they can approve as soon as the money shows up
-      // in the UPI app, whether or not the donor taps "I have completed the payment".
-      const approveUrl = approvalLink(request, approveToken);
-      after(async () => {
-        const created = await prisma.donation.findUniqueOrThrow({ where: { donationId } });
-        await sendApprovalRequestEmail(created, approveUrl);
-      });
+      // Approval request email is sent only when the donor clicks "I have completed the payment" (/paid).
       const res = NextResponse.json(
         {
           donationId,
