@@ -925,118 +925,33 @@ export default function MembershipPage() {
                 </div>
               </div>
 
-              {/* SECTION 3: MEMBERSHIP PAYMENT & QR CODE */}
-              <div id="payment-qr" className="pt-8 border-t border-[#F3F4F6] space-y-6">
-                {/* Header & Instructions */}
+              {/* SECTION 3: MEMBERSHIP PAYMENT CTA */}
+              <div id="payment-qr" className="pt-8 border-t border-[#F3F4F6] space-y-5">
                 <div className="space-y-1.5 text-left">
                   <h3 className="font-editorial text-2xl sm:text-3xl font-bold text-[#E86F1D]">
                     {lang === "hi" ? "सदस्यता भुगतान" : "Membership Payment"}
                   </h3>
                   <HeadingDivider align="left" className="!py-0.5" />
-                  <p className="text-xs sm:text-sm text-[#4B5563] pt-0.5">
+                </div>
+
+                {/* Trust Confirmation Notice Box */}
+                <div className="rounded-xl border border-[#E5E7EB] bg-[#F9FAFB] px-4 py-3 text-xs sm:text-sm text-[#374151] flex items-center gap-2.5">
+                  <ShieldCheck className="w-5 h-5 text-[#2F5A43] shrink-0" />
+                  <span>
                     {lang === "hi"
-                      ? "कृपया नीचे दिए गए QR कोड को स्कैन करके या UPI ID पर भुगतान करके अपना सदस्यता सहयोग पूरा करें।"
-                      : "Please complete your membership payment by scanning the QR code below or paying via UPI ID."}
-                  </p>
+                      ? "अगले चरण में आपको QR कोड और UPI ID दिखाई देगी। भुगतान पूरा करके 'मैंने भुगतान पूरा कर लिया है' पर क्लिक करें — ट्रस्ट द्वारा पुष्टि होते ही आपकी सदस्यता सक्रिय हो जाएगी।"
+                      : "Next, you will see the QR code and UPI ID to complete your payment. After paying, click 'I Have Completed the Payment' — once verified by the Trust, your membership will be activated."}
+                  </span>
                 </div>
 
-                {/* 2-Column Side-by-Side: QR on Left, Details & Instructions on Right */}
-                <div className="grid grid-cols-1 md:grid-cols-12 gap-6 lg:gap-8 items-start pt-2">
-                  {/* LEFT COLUMN: QR Code Stand & UPI Copy Badge */}
-                  <div className="md:col-span-5 flex flex-col items-center text-center space-y-3.5">
-                    <div className="relative w-full max-w-[280px] sm:max-w-[320px] aspect-[4/5] rounded-2xl overflow-hidden border border-[#E5E7EB] shadow-sm bg-white">
-                      <Image
-                        src="/images/trust-payment-qr.png"
-                        alt="Namo Bhagwate Trust UPI QR Code"
-                        fill sizes="100vw"
-                        priority
-                        className="object-contain"
-                      />
-                    </div>
-
-                    {/* UPI ID Badge & Copy Button */}
-                    <div className="w-full max-w-[280px] sm:max-w-[320px] flex items-center justify-between gap-2 px-4 py-2.5 rounded-xl bg-[#F9FAFB] border border-[#E5E7EB]">
-                      <span className="text-xs font-mono font-bold text-[#1F1712] truncate">
-                        yespay.smessi49188@yesbankltd
-                      </span>
-                      <button
-                        type="button"
-                        onClick={handleCopyUpi}
-                        className="inline-flex items-center gap-1 text-xs font-bold text-[#E86F1D] hover:text-[#D45A0E] cursor-pointer shrink-0"
-                      >
-                        {copiedUpi ? (
-                          <>
-                            <CheckCheck className="w-3.5 h-3.5 text-emerald-600" />
-                            <span className="text-emerald-600 font-bold">{lang === "hi" ? "कॉपी हुआ!" : "Copied!"}</span>
-                          </>
-                        ) : (
-                          <>
-                            <Copy className="w-3.5 h-3.5" />
-                            <span>{lang === "hi" ? "कॉपी" : "Copy"}</span>
-                          </>
-                        )}
-                      </button>
-                    </div>
-                  </div>
-
-                  {/* RIGHT COLUMN: 4-Step Instructions, Trust Notice & Continue CTA */}
-                  <div className="md:col-span-7 flex flex-col space-y-4">
-                    {/* 4-Step Instructions List */}
-                    <ol className="text-xs sm:text-sm text-[#374151] space-y-3 list-decimal list-inside bg-[#F9FAFB] border border-[#E5E7EB] rounded-2xl p-5 sm:p-6 leading-relaxed">
-                      <li className="font-medium">
-                        <span>
-                          {lang === "hi"
-                            ? "अपने पसंदीदा UPI ऐप (GPay, PhonePe, Paytm, BHIM) से QR कोड स्कैन करें — या UPI ID (yespay.smessi49188@yesbankltd) कॉपी करके ऐप में 'Pay to UPI ID' से भुगतान करें।"
-                            : "Scan the QR code using your preferred UPI app (GPay, PhonePe, Paytm, BHIM) — or copy the UPI ID (yespay.smessi49188@yesbankltd) and pay via 'Pay to UPI ID' in your app."}
-                        </span>
-                      </li>
-                      <li className="font-medium">
-                        <span>
-                          {lang === "hi"
-                            ? `लागू सदस्यता राशि का भुगतान करें: ${formatINR(
-                                (MEMBERSHIP_PLANS.find((p) => p.id === planId) ?? MEMBERSHIP_PLANS[0]).price
-                              )}`
-                            : `Pay the applicable membership amount: ${formatINR(
-                                (MEMBERSHIP_PLANS.find((p) => p.id === planId) ?? MEMBERSHIP_PLANS[0]).price
-                              )}`}
-                        </span>
-                      </li>
-                      <li className="font-medium">
-                        <span>
-                          {lang === "hi"
-                            ? "भुगतान का स्क्रीनशॉट ट्रस्ट कार्यालय को व्हाट्सएप पर भेजें: +91 88606 65000"
-                            : "Share the screenshot over WhatsApp with Trust Office Incharge at +91 88606 65000."}
-                        </span>
-                      </li>
-                      <li className="font-medium">
-                        <span>
-                          {lang === "hi"
-                            ? "हमारी टीम भुगतान का सत्यापन करके आपके खाते की सदस्यता सक्रिय करेगी और प्रमाणपत्र जारी करेगी।"
-                            : "Our team will verify the payment and activate the appropriate membership for your account."}
-                        </span>
-                      </li>
-                    </ol>
-
-                    {/* Trust Confirmation Notice Box */}
-                    <div className="rounded-xl border border-[#E5E7EB] bg-[#F9FAFB] px-4 py-3 text-xs sm:text-sm text-[#374151] flex items-center gap-2.5">
-                      <ShieldCheck className="w-5 h-5 text-[#2F5A43] shrink-0" />
-                      <span>
-                        {lang === "hi"
-                          ? "इसके बाद, आप ट्रस्ट के खाते में UPI द्वारा भुगतान करेंगे। ट्रस्ट द्वारा पुष्टि होने पर, सदस्यता पुष्टि और प्रमाणपत्र आपको ईमेल कर दिया जाएगा।"
-                          : "Next, you'll pay by UPI to the Trust's account. Once the Trust confirms your payment, your membership confirmation and certificate are emailed to you."}
-                      </span>
-                    </div>
-
-                    {/* Continue Button */}
-                    <button
-                      type="submit"
-                      className="w-full py-4 px-6 rounded-xl bg-[#E86F1D] hover:bg-[#D45A0E] text-white font-bold text-sm sm:text-base uppercase tracking-wider shadow-md hover:shadow-lg transition-all cursor-pointer text-center"
-                    >
-                      {lang === "hi" ? "भुगतान जारी रखें — " : "CONTINUE TO PAYMENT — "}
-                      {formatINR((MEMBERSHIP_PLANS.find((p) => p.id === planId) ?? MEMBERSHIP_PLANS[0]).price)}
-                    </button>
-                  </div>
-                </div>
+                {/* Continue Button */}
+                <button
+                  type="submit"
+                  className="w-full py-4 px-6 rounded-xl bg-[#E86F1D] hover:bg-[#D45A0E] text-white font-bold text-sm sm:text-base uppercase tracking-wider shadow-md hover:shadow-lg transition-all cursor-pointer text-center"
+                >
+                  {lang === "hi" ? "भुगतान जारी रखें — " : "CONTINUE TO PAYMENT — "}
+                  {formatINR((MEMBERSHIP_PLANS.find((p) => p.id === planId) ?? MEMBERSHIP_PLANS[0]).price)}
+                </button>
               </div>
             </form>
           </div>

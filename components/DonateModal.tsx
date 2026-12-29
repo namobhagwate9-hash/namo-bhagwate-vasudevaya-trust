@@ -21,31 +21,6 @@ import {
 import { cachedFetch } from "@/lib/client-cache";
 import { useSmoothScroll } from "@/components/animation/SmoothScrollProvider";
 
-// Buttons that open a UPI app with the payee and amount already filled in. The site does not
-// wait for any result from the app. The link carries only the fields a hand-typed payment has
-// (UPI ID, name, amount, note). Note: the payee's bank must allow payments opened from a link
-// ("UPI intent"); the Trust's current Yes Bank QR-only UPI ID declines them after the PIN.
-function upiPayLinks(s: { upiId: string; upiName: string; amount: number; donationId: string; qrData?: string }) {
-  const enc = (v: string) => encodeURIComponent(v).replace(/%40/g, "@");
-  let mc = "";
-  if (s.qrData) {
-    try {
-      const q = s.qrData.split("?")[1] || "";
-      mc = new URLSearchParams(q).get("mc") || "";
-    } catch {}
-  }
-  const mcParam = mc ? `&mc=${enc(mc)}` : "";
-  const query = `pa=${enc(s.upiId)}&pn=${enc(s.upiName)}${mcParam}&am=${s.amount.toFixed(2)}&cu=INR&tn=${enc(s.donationId)}`;
-  const isAndroid = typeof navigator !== "undefined" && /android/i.test(navigator.userAgent);
-  const android = (pkg: string) => `intent://pay?${query}#Intent;scheme=upi;package=${pkg};end`;
-  return [
-    { label: "Google Pay", href: isAndroid ? android("com.google.android.apps.nbu.paisa.user") : `gpay://upi/pay?${query}` },
-    { label: "PhonePe", href: isAndroid ? android("com.phonepe.app") : `phonepe://pay?${query}` },
-    { label: "Paytm", href: isAndroid ? android("net.one97.paytm") : `paytmmp://pay?${query}` },
-    { label: "Other UPI app", href: `upi://pay?${query}` },
-  ];
-}
-
 // SELECT → PAY (QR shown) → SUBMITTED (donor tapped "I have paid"; QR hidden, the Trust
 // is emailed a link to approve) → DONE (approved by the Trust, or matched to a bank alert).
 // The page polls the server while on PAY/SUBMITTED; no UTR or screenshot is needed.
@@ -959,23 +934,11 @@ export default function DonateModal({ minAmount }: { minAmount: number }) {
                 </div>
 
 
-                <div className="space-y-2">
-                  <p className="text-[11px] font-bold uppercase tracking-wider text-[#2B201A]/60">
-                    {hi ? "UPI ऐप से भुगतान करें" : "Pay directly with"}
-                  </p>
-                  <div className="grid grid-cols-2 gap-2">
-                    {upiPayLinks(session).map((app) => (
-                      <a
-                        key={app.label}
-                        href={app.href}
-                        className="flex items-center justify-between rounded-xl border border-[#E7D8C8] bg-[#FBF2E7] px-3.5 py-2.5 text-sm font-bold text-[#2B201A] hover:border-[#E86F1D] hover:bg-[#FFF9F2] transition-colors"
-                      >
-                        <span>{app.label === "Other UPI app" && hi ? "अन्य UPI ऐप" : app.label}</span>
-                        <span className="text-[#2B201A]/40 text-base leading-none" aria-hidden="true">›</span>
-                      </a>
-                    ))}
-                  </div>
-                </div>
+                <p className="text-xs text-[#2B201A]/75 leading-relaxed">
+                  {hi
+                    ? "अपने UPI ऐप (GPay, PhonePe, Paytm, BHIM) से QR कोड स्कैन करें या ऊपर दी गई UPI ID कॉपी करके 'Pay to UPI ID' से भुगतान करें, फिर नीचे दिए बटन पर क्लिक करें।"
+                    : "Scan the QR code using any UPI app (GPay, PhonePe, Paytm, BHIM) or copy the UPI ID above to pay via 'Pay to UPI ID', then click the button below."}
+                </p>
 
                 <div className="order-3 md:order-3 space-y-3">
                   {generalError}
