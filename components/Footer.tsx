@@ -43,14 +43,43 @@ export default function Footer() {
                 ? "भगवद गीता के कालातीत ज्ञान से प्रेरित होकर, नमो भगवते वासुदेवाय ट्रस्ट शिक्षा, समाज सेवा और मानवीय सहायता के माध्यम से जीवन को उन्नत करने के लिए समर्पित है।"
                 : "Guided by the timeless wisdom of the Bhagavad Gita, Namo Bhagwate Vasudevaya Trust works to uplift lives through spiritual education, community service, and compassionate action."}
             </p>
-            <div className="pt-2">
+            <div className="pt-2 flex flex-wrap items-center gap-3">
               <button
                 onClick={() => openDonateModal("General Donation")}
-                className="inline-flex items-center gap-2 px-4 py-2.5 bg-[#E86F1D] hover:bg-[#D25E12] text-white text-xs font-bold uppercase tracking-wider rounded-xl shadow-warm-sm transition-all"
+                className="inline-flex items-center gap-2 px-4 py-2.5 bg-[#E86F1D] hover:bg-[#D25E12] text-white text-xs font-bold uppercase tracking-wider rounded-xl shadow-warm-sm transition-all cursor-pointer"
               >
                 <Heart className="w-4 h-4 fill-current text-white" />
                 <span>{lang === "hi" ? "सेवा का समर्थन करें" : "Support Our Seva"}</span>
               </button>
+
+              <div className="flex items-center gap-2">
+                <a
+                  href="https://www.facebook.com/share/1AU1SGhcyy/"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label="Facebook"
+                  title="Facebook"
+                  className="w-10 h-10 rounded-xl bg-[#FFF9F2] border border-[#E7D8C8] text-[#2B201A] hover:bg-[#E86F1D] hover:text-white hover:border-[#E86F1D] transition-colors flex items-center justify-center shadow-xs"
+                >
+                  <svg viewBox="0 0 24 24" className="w-4 h-4 fill-current" aria-hidden="true">
+                    <path d="M13.5 9H16l.5-3h-3V4.5c0-.9.3-1.5 1.6-1.5H16.5V.3C16.1.2 15 0 13.7 0 10.9 0 9 1.7 9 4.8V6H6.5v3H9v9h4.5V9Z" transform="translate(1 3)" />
+                  </svg>
+                </a>
+                <a
+                  href="https://www.instagram.com/namobhagwatevasudevayatrust"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label="Instagram"
+                  title="Instagram"
+                  className="w-10 h-10 rounded-xl bg-[#FFF9F2] border border-[#E7D8C8] text-[#2B201A] hover:bg-[#E86F1D] hover:text-white hover:border-[#E86F1D] transition-colors flex items-center justify-center shadow-xs"
+                >
+                  <svg viewBox="0 0 24 24" className="w-4 h-4 fill-none stroke-current" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                    <rect width="20" height="20" x="2" y="2" rx="5" ry="5" />
+                    <path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z" />
+                    <line x1="17.5" x2="17.51" y1="6.5" y2="6.5" />
+                  </svg>
+                </a>
+              </div>
             </div>
           </div>
 
