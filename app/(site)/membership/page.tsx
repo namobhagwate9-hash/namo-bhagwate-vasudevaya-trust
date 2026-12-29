@@ -935,8 +935,8 @@ export default function MembershipPage() {
                   <HeadingDivider align="left" className="!py-0.5" />
                   <p className="text-xs sm:text-sm text-[#4B5563] pt-0.5">
                     {lang === "hi"
-                      ? "कृपया नीचे दिए गए QR कोड को स्कैन करके अपना सदस्यता सहयोग पूरा करें।"
-                      : "Please complete your membership payment by scanning the QR code below."}
+                      ? "कृपया नीचे दिए गए QR कोड को स्कैन करके या UPI ID पर भुगतान करके अपना सदस्यता सहयोग पूरा करें।"
+                      : "Please complete your membership payment by scanning the QR code below or paying via UPI ID."}
                   </p>
                 </div>
 
@@ -986,8 +986,8 @@ export default function MembershipPage() {
                       <li className="font-medium">
                         <span>
                           {lang === "hi"
-                            ? "अपने पसंदीदा UPI ऐप (GPay, PhonePe, Paytm, BHIM) से QR कोड स्कैन करें।"
-                            : "Scan the QR code using your preferred UPI app."}
+                            ? "अपने पसंदीदा UPI ऐप (GPay, PhonePe, Paytm, BHIM) से QR कोड स्कैन करें — या UPI ID (yespay.smessi49188@yesbankltd) कॉपी करके ऐप में 'Pay to UPI ID' से भुगतान करें।"
+                            : "Scan the QR code using your preferred UPI app (GPay, PhonePe, Paytm, BHIM) — or copy the UPI ID (yespay.smessi49188@yesbankltd) and pay via 'Pay to UPI ID' in your app."}
                         </span>
                       </li>
                       <li className="font-medium">
