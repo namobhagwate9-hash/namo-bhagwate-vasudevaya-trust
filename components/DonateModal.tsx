@@ -136,6 +136,7 @@ export default function DonateModal({ minAmount }: { minAmount: number }) {
   const [error, setError] = useState<{ message: string; field?: string } | null>(null);
   const [copied, setCopied] = useState(false);
   const [openedFor, setOpenedFor] = useState<string | null>(null);
+  const [payWaitSeconds, setPayWaitSeconds] = useState(0);
 
   const isMembership = Boolean(
     donateModal.isMembership || donateModal.program?.toLowerCase().includes("membership"),
@@ -319,6 +320,25 @@ export default function DonateModal({ minAmount }: { minAmount: number }) {
     };
   }, [donateModal.isOpen, session, step]);
 
+  // Keep "I Have Completed the Payment" disabled for 12s when entering the PAY step.
+  useEffect(() => {
+    if (!donateModal.isOpen || step !== "PAY" || !session?.donationId) {
+      setPayWaitSeconds(0);
+      return;
+    }
+    setPayWaitSeconds(12);
+    const id = setInterval(() => {
+      setPayWaitSeconds((prev) => {
+        if (prev <= 1) {
+          clearInterval(id);
+          return 0;
+        }
+        return prev - 1;
+      });
+    }, 1000);
+    return () => clearInterval(id);
+  }, [donateModal.isOpen, step, session?.donationId]);
+
   if (!donateModal.isOpen) return null;
 
   function redirectToProfile() {
@@ -494,7 +514,7 @@ export default function DonateModal({ minAmount }: { minAmount: number }) {
   // "I have completed the payment": tell the server (which emails the Trust for approval)
   // and swap the QR for the "submitted" screen.
   async function handlePaid() {
-    if (!session) return;
+    if (!session || payWaitSeconds > 0) return;
     setError(null);
     setBusy(true);
     try {
@@ -968,21 +988,31 @@ export default function DonateModal({ minAmount }: { minAmount: number }) {
                   </p>
                 </div>
 
-                <div className="order-3 md:order-3 space-y-3">
+                <div className="order-3 md:order-3 space-y-2 pt-1">
                   {generalError}
-                  <button type="button" onClick={handlePaid} disabled={busy} className="btn-primary w-full disabled:opacity-60 disabled:cursor-not-allowed">
-                    {busy ? <Loader2 className="w-4 h-4 animate-spin" /> : null}
-                    <span>{hi ? "मैंने भुगतान पूरा कर लिया है" : "I Have Completed the Payment"}</span>
-                  </button>
-                  <button type="button" onClick={resetAll} className="w-full text-xs font-semibold text-[#2B201A]/60 hover:text-[#2B201A] py-1">
-                    {isEbook
-                      ? hi
-                        ? "रद्द करें"
-                        : "Cancel"
-                      : hi
-                        ? "रद्द करें या राशि बदलें"
-                        : "Cancel or change amount"}
-                  </button>
+                  <div className="flex flex-col-reverse sm:flex-row sm:items-center sm:justify-between gap-2.5">
+                    <button type="button" onClick={resetAll} className="text-xs font-semibold text-[#2B201A]/60 hover:text-[#2B201A] py-1 text-center sm:text-left">
+                      {isEbook
+                        ? hi
+                          ? "रद्द करें"
+                          : "Cancel"
+                        : hi
+                          ? "रद्द करें या राशि बदलें"
+                          : "Cancel or change amount"}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={handlePaid}
+                      disabled={busy || payWaitSeconds > 0}
+                      className="btn-primary !w-full sm:!w-auto !px-4 !py-2.5 !min-h-0 text-xs sm:text-sm disabled:opacity-55 disabled:cursor-not-allowed shrink-0"
+                    >
+                      {busy ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : null}
+                      <span>
+                        {hi ? "मैंने भुगतान पूरा कर लिया है" : "I Have Completed the Payment"}
+                        {payWaitSeconds > 0 ? ` (${payWaitSeconds}s)` : ""}
+                      </span>
+                    </button>
+                  </div>
                 </div>
               </div>
             </div>
