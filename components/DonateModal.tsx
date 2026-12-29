@@ -991,7 +991,7 @@ export default function DonateModal({ minAmount }: { minAmount: number }) {
                 <div className="order-3 md:order-3 space-y-2 pt-1">
                   {generalError}
                   <div className="flex flex-col-reverse sm:flex-row sm:items-center sm:justify-between gap-2.5">
-                    <button type="button" onClick={resetAll} className="text-xs font-semibold text-[#2B201A]/60 hover:text-[#2B201A] py-1 text-center sm:text-left">
+                    <button type="button" onClick={resetAll} className="text-xs font-semibold text-[#2B201A]/65 hover:text-[#2B201A] py-1 text-center sm:text-left whitespace-nowrap">
                       {isEbook
                         ? hi
                           ? "रद्द करें"
@@ -1004,13 +1004,10 @@ export default function DonateModal({ minAmount }: { minAmount: number }) {
                       type="button"
                       onClick={handlePaid}
                       disabled={busy || payWaitSeconds > 0}
-                      className="btn-primary !w-full sm:!w-auto !px-4 !py-2.5 !min-h-0 text-xs sm:text-sm disabled:opacity-55 disabled:cursor-not-allowed shrink-0"
+                      className="btn-primary !w-full sm:!w-auto !px-4 !py-2 !min-h-0 !text-xs disabled:opacity-55 disabled:cursor-not-allowed shrink-0"
                     >
                       {busy ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : null}
-                      <span>
-                        {hi ? "मैंने भुगतान पूरा कर लिया है" : "I Have Completed the Payment"}
-                        {payWaitSeconds > 0 ? ` (${payWaitSeconds}s)` : ""}
-                      </span>
+                      <span>{hi ? "मैंने भुगतान कर दिया" : "I Have Paid"}</span>
                     </button>
                   </div>
                 </div>
