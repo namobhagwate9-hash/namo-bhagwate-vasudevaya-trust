@@ -3,7 +3,7 @@ import type { Donation, Order } from "@prisma/client";
 import nodemailer, { type Transporter } from "nodemailer";
 import { membershipValidUntil, planForProgram } from "@/lib/donation-config";
 import { certificateKey, certificateNumber, generateCertificatePdf } from "./certificate";
-import { generateEventPassPdf } from "./pass";
+import { generateEventPassPdf, generateMembershipPassPdf } from "./pass";
 import { donationCategory, type DonationCategory } from "./donation-category";
 import { publicBaseUrl } from "./donation";
 import { env, type Env } from "./env";
@@ -357,6 +357,15 @@ export async function sendConfirmationEmail(donation: Donation) {
     console.error(`[${category.kind === "event" ? "event-pass" : "certificate"}] ${donation.donationId}:`, e instanceof Error ? e.message : e);
   }
 
+  let memberCardPdf: Uint8Array | null = null;
+  if (category.kind === "membership" && passUrl) {
+    try {
+      memberCardPdf = await generateMembershipPassPdf(donation, passUrl);
+    } catch (e) {
+      console.error(`[member-card] ${donation.donationId}:`, e instanceof Error ? e.message : e);
+    }
+  }
+
   const { subject, text, html } = confirmationEmail(donation, config.NGO_NAME, category, { url: docUrl, attached: Boolean(pdf), passUrl });
 
   const attachments: Attachment[] = [];
@@ -367,6 +376,13 @@ export async function sendConfirmationEmail(donation: Donation) {
           ? `Event-Pass-${donation.donationId}.pdf`
           : `${category.kind === "membership" ? "Membership" : "Donation"}-Certificate-${certificateNumber(donation.donationId).replace(/\//g, "-")}.pdf`,
       content: Buffer.from(pdf),
+      contentType: "application/pdf",
+    });
+  }
+  if (memberCardPdf) {
+    attachments.push({
+      filename: `Digital-Member-Card-${donation.donationId}.pdf`,
+      content: Buffer.from(memberCardPdf),
       contentType: "application/pdf",
     });
   }
