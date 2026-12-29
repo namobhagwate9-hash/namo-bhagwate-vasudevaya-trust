@@ -368,7 +368,7 @@ export async function generateMembershipPassPdf(
     deva: await doc.embedFont(raw.deva),
   };
 
-  const plan = planForProgram(donation.program);
+  const plan = planForProgram(donation.program, donation.amountPaise);
   const tierStyles = {
     basic: {
       bg: hex("#FFFDF8"),

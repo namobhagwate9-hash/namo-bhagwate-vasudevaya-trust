@@ -166,7 +166,7 @@ export async function generateCertificatePdf(d: Donation, verifyUrl: string) {
   // the plan's colour holds the membership details and the QR; the right side has the citation
   // and the plan's privileges.
   async function drawMembership() {
-    let plan = planForProgram(d.program);
+    let plan = planForProgram(d.program, d.amountPaise);
     try {
       const memberRecord = await prisma.member.findFirst({
         where: {

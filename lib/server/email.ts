@@ -37,7 +37,7 @@ function confirmationEmail(
     [category.kind === "membership" ? "Approved on" : "Date", date],
   ];
   if (category.kind === "membership") {
-    const plan = planForProgram(d.program);
+    const plan = planForProgram(d.program, d.amountPaise);
     const until = membershipValidUntil(plan, d.verifiedAt ?? new Date());
     rows.splice(1, 0, ["Membership", `${plan.title} (${plan.name})`], ["Valid until", until ? istDate(until) : "Lifetime"]);
   } else if (event) {
@@ -50,7 +50,7 @@ function confirmationEmail(
     membership: {
       subject: `Welcome! Membership Confirmation – ${ngoName}`,
       heading: "Membership confirmed",
-      thanks: `Thank you for becoming a ${planForProgram(d.program).title} of ${ngoName}. We received your contribution of ${amount}.`,
+      thanks: `Thank you for becoming a ${planForProgram(d.program, d.amountPaise).title} of ${ngoName}. We received your contribution of ${amount}.`,
       docName: "membership certificate",
       button: "View certificate online",
     },

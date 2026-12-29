@@ -91,7 +91,7 @@ export default async function EventPassPage({
 
   // If this is a MEMBERSHIP payment, render the Devotee Member Digital Pass
   if (donation.type === "MEMBERSHIP" || category.kind === "membership") {
-    let plan = planForProgram(donation.program);
+    let plan = planForProgram(donation.program, donation.amountPaise);
     try {
       const memberRecord = await prisma.member.findFirst({
         where: {
