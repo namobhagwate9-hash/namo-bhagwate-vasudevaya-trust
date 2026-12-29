@@ -851,42 +851,73 @@ export default function DonateModal({ minAmount }: { minAmount: number }) {
             // Phones: one compact column. Laptops (md+): QR card left, details and actions right,
             // so the whole step fits on screen without scrolling.
             <div className="flex flex-col gap-3 md:grid md:grid-cols-[minmax(0,320px)_minmax(0,1fr)] md:gap-x-6 md:gap-y-3 md:items-start">
-              {/* Payment card, styled after the Trust's printed UPI standee */}
-              <div className="order-2 md:order-1 md:row-span-2 rounded-2xl border-[3px] border-[#C9A24B] bg-white overflow-hidden shadow-sm">
-                <div className="flex flex-col items-center text-center px-3 pt-3 pb-2.5 md:px-4 md:pt-4 md:pb-3">
-                  <div className="w-full flex items-center justify-center gap-2.5">
-                    <div className="relative w-11 h-11 md:w-14 md:h-14 shrink-0 rounded-full border-[3px] md:border-4 border-[#14532D] bg-white overflow-hidden shadow">
-                      <Image src="/images/logo.jpg" alt="Namo Bhagwate Vasudevaya Trust emblem" fill sizes="56px" className="object-cover" />
+              {/* Left column: QR card + UPI ID copy box below it */}
+              <div className="order-2 md:order-1 md:row-span-2 flex flex-col gap-2.5">
+                {/* Payment card, styled after the Trust's printed UPI standee */}
+                <div className="rounded-2xl border-[3px] border-[#C9A24B] bg-white overflow-hidden shadow-sm">
+                  <div className="flex flex-col items-center text-center px-3 pt-3 pb-2.5 md:px-4 md:pt-4 md:pb-3">
+                    <div className="w-full flex items-center justify-center gap-2.5">
+                      <div className="relative w-11 h-11 md:w-14 md:h-14 shrink-0 rounded-full border-[3px] md:border-4 border-[#14532D] bg-white overflow-hidden shadow">
+                        <Image src="/images/logo.jpg" alt="Namo Bhagwate Vasudevaya Trust emblem" fill sizes="56px" className="object-cover" />
+                      </div>
+                      <h4 className="font-sans text-base md:text-[17px] leading-tight font-extrabold tracking-tight uppercase text-[#14532D] text-left">
+                        {hi ? "नमो भगवते वासुदेवाय ट्रस्ट" : "Namo Bhagwate Vasudevaya Trust"}
+                      </h4>
                     </div>
-                    <h4 className="font-sans text-base md:text-[17px] leading-tight font-extrabold tracking-tight uppercase text-[#14532D] text-left">
-                      {hi ? "नमो भगवते वासुदेवाय ट्रस्ट" : "Namo Bhagwate Vasudevaya Trust"}
-                    </h4>
-                  </div>
 
-                  <div className="mt-2.5 bg-white">
-                    <QRCodeSVG
-                      value={session.qrData}
-                      size={224}
-                      level="M"
-                      marginSize={0}
-                      className="w-40 h-40 sm:w-48 sm:h-48 md:w-52 md:h-52"
-                      title={`UPI payment of ${formatINR(session.amount)} to ${session.upiName}`}
-                    />
-                  </div>
+                    <div className="mt-2.5 bg-white">
+                      <QRCodeSVG
+                        value={session.qrData}
+                        size={224}
+                        level="M"
+                        marginSize={0}
+                        className="w-40 h-40 sm:w-48 sm:h-48 md:w-52 md:h-52"
+                        title={`UPI payment of ${formatINR(session.amount)} to ${session.upiName}`}
+                      />
+                    </div>
 
-                  <div className="mt-2 w-full flex items-center gap-3">
-                    <span className="h-px flex-1 bg-linear-to-r from-transparent to-[#C9A24B]" />
-                    <span className="font-editorial text-lg md:text-xl font-bold text-[#14532D] whitespace-nowrap">
-                      {hi ? "स्कैन कर सहयोग करें" : "Scan & Support"}
-                    </span>
-                    <span className="h-px flex-1 bg-linear-to-l from-transparent to-[#C9A24B]" />
+                    <div className="mt-2 w-full flex items-center gap-3">
+                      <span className="h-px flex-1 bg-linear-to-r from-transparent to-[#C9A24B]" />
+                      <span className="font-editorial text-lg md:text-xl font-bold text-[#14532D] whitespace-nowrap">
+                        {hi ? "स्कैन कर सहयोग करें" : "Scan & Support"}
+                      </span>
+                      <span className="h-px flex-1 bg-linear-to-l from-transparent to-[#C9A24B]" />
+                    </div>
+                    <p className="hidden md:block text-xs text-[#2B201A]/75">
+                      {hi ? "एक बेहतर, संवेदनशील और स्वस्थ समाज के लिए" : "For a Better, Kinder & Healthier Society"}
+                    </p>
                   </div>
-                  <p className="hidden md:block text-xs text-[#2B201A]/75">
-                    {hi ? "एक बेहतर, संवेदनशील और स्वस्थ समाज के लिए" : "For a Better, Kinder & Healthier Society"}
-                  </p>
+                  <div className="bg-[#14532D] text-[#E9D9A6] text-center py-1.5 text-[10px] font-semibold tracking-[0.3em]">
+                    {hi ? "सेवा • संस्कार • समर्पण" : "SEVA • SANSKAR • SAMARPAN"}
+                  </div>
                 </div>
-                <div className="bg-[#14532D] text-[#E9D9A6] text-center py-1.5 text-[10px] font-semibold tracking-[0.3em]">
-                  {hi ? "सेवा • संस्कार • समर्पण" : "SEVA • SANSKAR • SAMARPAN"}
+
+                {/* UPI ID & Copy button below QR code */}
+                <div className="flex items-center justify-between gap-2 rounded-xl bg-[#14532D]/5 border border-[#14532D]/20 px-3.5 py-2.5">
+                  <div className="min-w-0">
+                    <p className="text-[10px] font-bold uppercase tracking-wider text-[#14532D]/70">
+                      {hi ? "यूपीआई आईडी" : "UPI ID"}
+                    </p>
+                    <p className="font-bold text-sm text-[#1F1A17] break-all">{session.upiId}</p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={copyUpiId}
+                    aria-label={copied ? (hi ? "UPI आईडी कॉपी हो गई" : "UPI ID copied") : (hi ? "UPI आईडी कॉपी करें" : "Copy UPI ID")}
+                    className="shrink-0 inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-white border border-[#14532D]/20 text-xs font-bold text-[#14532D] hover:bg-[#14532D]/5 cursor-pointer"
+                  >
+                    {copied ? (
+                      <>
+                        <Check className="w-3.5 h-3.5" />
+                        <span>{hi ? "कॉपी हुआ" : "Copied"}</span>
+                      </>
+                    ) : (
+                      <>
+                        <Copy className="w-3.5 h-3.5" />
+                        <span>{hi ? "कॉपी" : "Copy"}</span>
+                      </>
+                    )}
+                  </button>
                 </div>
               </div>
 
@@ -899,7 +930,7 @@ export default function DonateModal({ minAmount }: { minAmount: number }) {
                       : "your membership certificate is emailed to you once the Trust confirms the payment."}
                   </p>
                 )}
-                <div className="rounded-xl bg-[#14532D]/5 border border-[#14532D]/15 px-3.5 py-2.5 space-y-2">
+                <div className="rounded-xl bg-[#14532D]/5 border border-[#14532D]/15 px-3.5 py-2.5">
                   <div className="flex items-end justify-between gap-3">
                     <div>
                       <p className="text-[10px] font-bold uppercase tracking-wider text-[#14532D]/70">
@@ -914,31 +945,28 @@ export default function DonateModal({ minAmount }: { minAmount: number }) {
                       <p className="font-mono text-xs font-bold text-[#1F1A17] truncate">{session.donationId}</p>
                     </div>
                   </div>
-                  <div className="flex items-center justify-between gap-2 border-t border-[#14532D]/10 pt-2">
-                    <div className="min-w-0">
-                      <p className="text-[10px] font-bold uppercase tracking-wider text-[#14532D]/70">
-                        {hi ? "यूपीआई आईडी" : "UPI ID"}
-                      </p>
-                      <p className="font-bold text-sm text-[#1F1A17] break-all">{session.upiId}</p>
-                      {session.accountLabel && <p className="text-xs text-[#2B201A]/60">{session.accountLabel}</p>}
-                    </div>
-                    <button
-                      type="button"
-                      onClick={copyUpiId}
-                      aria-label={copied ? (hi ? "UPI आईडी कॉपी हो गई" : "UPI ID copied") : (hi ? "UPI आईडी कॉपी करें" : "Copy UPI ID")}
-                      className="shrink-0 p-1.5 rounded-md text-[#14532D]/70 hover:text-[#14532D] hover:bg-[#14532D]/5"
-                    >
-                      {copied ? <Check className="w-4 h-4" /> : <Copy className="w-4 h-4" />}
-                    </button>
-                  </div>
                 </div>
 
-
-                <p className="text-xs text-[#2B201A]/75 leading-relaxed">
-                  {hi
-                    ? "अपने UPI ऐप (GPay, PhonePe, Paytm, BHIM) से QR कोड स्कैन करें या ऊपर दी गई UPI ID कॉपी करके 'Pay to UPI ID' से भुगतान करें, फिर नीचे दिए बटन पर क्लिक करें।"
-                    : "Scan the QR code using any UPI app (GPay, PhonePe, Paytm, BHIM) or copy the UPI ID above to pay via 'Pay to UPI ID', then click the button below."}
-                </p>
+                <div className="rounded-xl bg-[#FBF2E7] border border-[#E7D8C8] px-3.5 py-2.5 text-xs text-[#2B201A]/85 space-y-1.5 leading-relaxed">
+                  <p className="font-bold text-[#14532D]">
+                    {hi ? "भुगतान कैसे करें:" : "How to pay:"}
+                  </p>
+                  <p>
+                    {hi
+                      ? "1. किसी भी UPI ऐप (GPay, PhonePe, Paytm, BHIM) से QR कोड स्कैन करें।"
+                      : "1. Scan the QR code using any UPI app (GPay, PhonePe, Paytm, BHIM)."}
+                  </p>
+                  <p>
+                    {hi
+                      ? "2. या QR के नीचे दी गई UPI ID कॉपी करें → अपने UPI ऐप में 'Pay to UPI ID' / 'Send Money' खोलें → UPI ID पेस्ट करके राशि दर्ज करें और भुगतान पूरा करें।"
+                      : "2. Or copy the UPI ID below the QR code → open 'Pay to UPI ID' / 'Send Money' in your UPI app → paste the UPI ID, enter the exact amount, and complete the payment."}
+                  </p>
+                  <p>
+                    {hi
+                      ? "3. भुगतान के बाद नीचे 'मैंने भुगतान पूरा कर लिया है' बटन पर क्लिक करें।"
+                      : "3. Once paid, click 'I Have Completed the Payment' below."}
+                  </p>
+                </div>
 
                 <div className="order-3 md:order-3 space-y-3">
                   {generalError}
