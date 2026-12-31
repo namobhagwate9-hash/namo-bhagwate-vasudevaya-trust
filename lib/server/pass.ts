@@ -7,6 +7,7 @@ import { PDFDocument, rgb, type PDFFont, type PDFPage, type RGB } from "pdf-lib"
 import QRCode from "qrcode";
 import type { Donation, Event } from "@prisma/client";
 import { TRUST } from "./certificate";
+import { membershipValidUntil, planForProgram } from "@/lib/donation-config";
 import { env } from "./env";
 
 const hex = (h: string): RGB =>
@@ -348,6 +349,168 @@ export async function generateEventPassPdf(
     `2. Seating is arranged on a first-come basis. For assistance, contact Ashram Helpline: ${event?.contactPhone || TRUST.phone} · ${TRUST.email}`,
     { x: 38, y: footerY + 16, size: 7.5, font: f.medium, color: C.muted }
   );
+
+  return doc.save();
+}
+
+export async function generateMembershipPassPdf(
+  donation: Donation,
+  verifyUrl: string
+): Promise<Uint8Array> {
+  const raw = await loadAssets();
+  const doc = await PDFDocument.create();
+  doc.registerFontkit(fontkit);
+
+  const f = {
+    medium: await doc.embedFont(raw.medium),
+    semibold: await doc.embedFont(raw.semibold),
+    bold: await doc.embedFont(raw.bold),
+    deva: await doc.embedFont(raw.deva),
+  };
+
+  const plan = planForProgram(donation.program, donation.amountPaise);
+  const tierStyles = {
+    basic: {
+      bg: hex("#FFFDF8"),
+      border: hex("#E7D8C8"),
+      header: hex("#2B201A"),
+      badge: hex("#E86F1D"),
+      badgeText: hex("#FFFFFF"),
+      subText: hex("#E7D8C8"),
+      box: hex("#FBF2E7"),
+      label: hex("#6B5B4E"),
+      value: hex("#2B201A"),
+      id: hex("#2F5A43"),
+      valid: hex("#B4531A"),
+      footer: hex("#FBF2E7"),
+      footerText: hex("#6B5B4E"),
+    },
+    silver: {
+      bg: hex("#F8FAFC"),
+      border: hex("#94A3B8"),
+      header: hex("#1E293B"),
+      badge: hex("#475569"),
+      badgeText: hex("#FFFFFF"),
+      subText: hex("#CBD5E1"),
+      box: hex("#FFFFFF"),
+      label: hex("#64748B"),
+      value: hex("#0F172A"),
+      id: hex("#0F766E"),
+      valid: hex("#334155"),
+      footer: hex("#E2E8F0"),
+      footerText: hex("#475569"),
+    },
+    gold: {
+      bg: hex("#FEF9E7"),
+      border: hex("#D4AF37"),
+      header: hex("#78350F"),
+      badge: hex("#D97706"),
+      badgeText: hex("#FFFFFF"),
+      subText: hex("#FDE68A"),
+      box: hex("#FFFFFF"),
+      label: hex("#92400E"),
+      value: hex("#2B201A"),
+      id: hex("#14532D"),
+      valid: hex("#B45309"),
+      footer: hex("#FEF3C7"),
+      footerText: hex("#78350F"),
+    },
+    platinum: {
+      bg: hex("#0F172A"),
+      border: hex("#E2E8F0"),
+      header: hex("#14532D"),
+      badge: hex("#FBBF24"),
+      badgeText: hex("#0F172A"),
+      subText: hex("#E2E8F0"),
+      box: hex("#1E293B"),
+      label: hex("#94A3B8"),
+      value: hex("#FFFFFF"),
+      id: hex("#34D399"),
+      valid: hex("#FBBF24"),
+      footer: hex("#020617"),
+      footerText: hex("#CBD5E1"),
+    },
+  } as const;
+  const st = tierStyles[(plan.id as keyof typeof tierStyles) || "basic"] ?? tierStyles.basic;
+
+  const W = 420;
+  const H = 250;
+  const page = doc.addPage([W, H]);
+
+  // Card background & border
+  page.drawRectangle({ x: 0, y: 0, width: W, height: H, color: st.bg, borderColor: st.border, borderWidth: 3 });
+
+  // Header
+  const headerH = 66;
+  page.drawRectangle({ x: 0, y: H - headerH, width: W, height: headerH, color: st.header });
+  page.drawText("DEVOTEE ID CARD", { x: 16, y: H - 20, size: 7.5, font: f.bold, color: st.subText });
+
+  const badgeW = 108;
+  page.drawRectangle({ x: W - badgeW - 14, y: H - 24, width: badgeW, height: 14, color: st.badge });
+  const badgeLabel = plan.name.toUpperCase();
+  const bw = f.bold.widthOfTextAtSize(badgeLabel, 7.5);
+  page.drawText(badgeLabel, { x: W - badgeW - 14 + (badgeW - bw) / 2, y: H - 20, size: 7.5, font: f.bold, color: st.badgeText });
+
+  const title = "NAMO BHAGWATE VASUDEVAYA TRUST";
+  const tw = f.bold.widthOfTextAtSize(title, 13.5);
+  page.drawText(title, { x: (W - tw) / 2, y: H - 41, size: 13.5, font: f.bold, color: C.white });
+
+  const sub = `${plan.title.toUpperCase()}  •  ${plan.badge}`;
+  const sw = f.semibold.widthOfTextAtSize(sub, 8);
+  page.drawText(sub, { x: (W - sw) / 2, y: H - 56, size: 8, font: f.semibold, color: st.subText });
+
+  // Info box
+  const boxX = 14;
+  const boxY = 30;
+  const boxW = W - 28;
+  const boxH = H - headerH - boxY - 12;
+  page.drawRectangle({ x: boxX, y: boxY, width: boxW, height: boxH, color: st.box, borderColor: st.border, borderWidth: 1 });
+
+  const pick = (base: PDFFont, text: string) => (hasDevanagari(text) ? f.deva : base);
+  page.drawText("DEVOTEE / MEMBER NAME", { x: boxX + 12, y: boxY + boxH - 18, size: 7, font: f.bold, color: st.label });
+  const nameStr = donation.donorName.length > 26 ? donation.donorName.slice(0, 24) + "..." : donation.donorName;
+  page.drawText(nameStr, { x: boxX + 12, y: boxY + boxH - 36, size: 15, font: pick(f.bold, nameStr), color: st.value });
+
+  const issuedDate = donation.verifiedAt ?? new Date();
+  const fmtDate = (d: Date) =>
+    new Intl.DateTimeFormat("en-IN", { timeZone: "Asia/Kolkata", day: "2-digit", month: "short", year: "numeric" }).format(d);
+  const until = membershipValidUntil(plan, issuedDate);
+
+  const row1Y = boxY + 62;
+  const row2Y = boxY + 26;
+  const col2X = boxX + 150;
+
+  page.drawText("MEMBER ID", { x: boxX + 12, y: row1Y, size: 6.5, font: f.bold, color: st.label });
+  page.drawText(`PASS-${donation.donationId}`, { x: boxX + 12, y: row1Y - 12, size: 8.5, font: f.bold, color: st.id });
+
+  page.drawText("CONTRIBUTION", { x: col2X, y: row1Y, size: 6.5, font: f.bold, color: st.label });
+  page.drawText(`₹${(donation.amountPaise / 100).toLocaleString("en-IN")}`, { x: col2X, y: row1Y - 12, size: 9.5, font: f.bold, color: st.value });
+
+  page.drawText("ISSUED", { x: boxX + 12, y: row2Y, size: 6.5, font: f.bold, color: st.label });
+  page.drawText(fmtDate(issuedDate), { x: boxX + 12, y: row2Y - 12, size: 9, font: f.bold, color: st.value });
+
+  page.drawText("VALID UNTIL", { x: col2X, y: row2Y, size: 6.5, font: f.bold, color: st.label });
+  page.drawText(until ? fmtDate(until) : "Lifetime", { x: col2X, y: row2Y - 12, size: 9, font: f.bold, color: st.valid });
+
+  // QR box on right
+  const qrBoxSize = 98;
+  const qrBoxX = boxX + boxW - qrBoxSize - 10;
+  const qrBoxY = boxY + (boxH - qrBoxSize) / 2;
+  page.drawRectangle({ x: qrBoxX, y: qrBoxY, width: qrBoxSize, height: qrBoxSize, color: C.white, borderColor: st.border, borderWidth: 1 });
+
+  const qrPng = await QRCode.toBuffer(verifyUrl, { type: "png", width: 220, margin: 1 });
+  const qrImg = await doc.embedPng(qrPng);
+  const qrImgSize = 76;
+  page.drawImage(qrImg, { x: qrBoxX + (qrBoxSize - qrImgSize) / 2, y: qrBoxY + 16, width: qrImgSize, height: qrImgSize });
+  const qrLbl = "ENTRY QR";
+  const qlw = f.bold.widthOfTextAtSize(qrLbl, 6.5);
+  page.drawText(qrLbl, { x: qrBoxX + (qrBoxSize - qlw) / 2, y: qrBoxY + 6, size: 6.5, font: f.bold, color: C.muted });
+
+  // Footer bar
+  page.drawRectangle({ x: 0, y: 0, width: W, height: 22, color: st.footer });
+  const foot = "Official Member ID  •  Namo Bhagwate Vasudevaya Trust";
+  const fw = f.semibold.widthOfTextAtSize(foot, 7.5);
+  page.drawText(foot, { x: (W - fw) / 2, y: 7.5, size: 7.5, font: f.semibold, color: st.footerText });
 
   return doc.save();
 }

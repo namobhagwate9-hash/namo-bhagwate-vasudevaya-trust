@@ -2,7 +2,7 @@ import { after } from "next/server";
 import { z } from "zod";
 import { donationIdSchema } from "@/lib/validation/donation";
 import { approvalLink, approvalToken, sha256, tokenMatchesHash } from "@/lib/server/donation";
-import { sendApprovalRequestEmail } from "@/lib/server/email";
+import { sendApprovalRequestEmail, sendPaymentPendingEmail } from "@/lib/server/email";
 import { jsonError } from "@/lib/server/http";
 import { prisma } from "@/lib/server/prisma";
 import { clientIp, rateLimit, tooManyRequests } from "@/lib/server/rate-limit";
@@ -78,7 +78,10 @@ export async function POST(request: Request, { params }: { params: Promise<{ don
     const approveUrl = approvalLink(request, token);
     after(async () => {
       const fresh = await prisma.donation.findUniqueOrThrow({ where: { donationId } });
-      await sendApprovalRequestEmail(fresh, approveUrl);
+      await Promise.all([
+        sendApprovalRequestEmail(fresh, approveUrl),
+        sendPaymentPendingEmail(fresh),
+      ]);
     });
   }
 

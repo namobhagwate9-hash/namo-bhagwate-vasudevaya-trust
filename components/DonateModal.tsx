@@ -2,6 +2,7 @@
 
 import React, { useEffect, useState } from "react";
 import Image from "next/image";
+import { useRouter } from "next/navigation";
 import { QRCodeSVG } from "qrcode.react";
 import { X, Heart, ShieldCheck, Copy, Check, Loader2, CheckCircle2, Award, IndianRupee, Clock } from "lucide-react";
 import { useApp } from "@/context/AppContext";
@@ -19,23 +20,6 @@ import {
 } from "@/lib/validation/donation";
 import { cachedFetch } from "@/lib/client-cache";
 import { useSmoothScroll } from "@/components/animation/SmoothScrollProvider";
-
-// Buttons that open a UPI app with the payee and amount already filled in. The site does not
-// wait for any result from the app. The link carries only the fields a hand-typed payment has
-// (UPI ID, name, amount, note). Note: the payee's bank must allow payments opened from a link
-// ("UPI intent"); the Trust's current Yes Bank QR-only UPI ID declines them after the PIN.
-function upiPayLinks(s: { upiId: string; upiName: string; amount: number; donationId: string }) {
-  const enc = (v: string) => encodeURIComponent(v).replace(/%40/g, "@");
-  const query = `pa=${enc(s.upiId)}&pn=${enc(s.upiName)}&am=${s.amount.toFixed(2)}&cu=INR&tn=${enc(s.donationId)}`;
-  const isAndroid = typeof navigator !== "undefined" && /android/i.test(navigator.userAgent);
-  const android = (pkg: string) => `intent://pay?${query}#Intent;scheme=upi;package=${pkg};end`;
-  return [
-    { label: "Google Pay", href: isAndroid ? android("com.google.android.apps.nbu.paisa.user") : `gpay://upi/pay?${query}` },
-    { label: "PhonePe", href: isAndroid ? android("com.phonepe.app") : `phonepe://pay?${query}` },
-    { label: "Paytm", href: isAndroid ? android("net.one97.paytm") : `paytmmp://pay?${query}` },
-    { label: "Other UPI app", href: `upi://pay?${query}` },
-  ];
-}
 
 // SELECT → PAY (QR shown) → SUBMITTED (donor tapped "I have paid"; QR hidden, the Trust
 // is emailed a link to approve) → DONE (approved by the Trust, or matched to a bank alert).
@@ -92,6 +76,7 @@ async function readError(res: Response) {
 }
 
 export default function DonateModal({ minAmount }: { minAmount: number }) {
+  const router = useRouter();
   const { donateModal, closeDonateModal, lang, refreshUser } = useApp();
   const hi = lang === "hi";
 
@@ -151,12 +136,16 @@ export default function DonateModal({ minAmount }: { minAmount: number }) {
   const [error, setError] = useState<{ message: string; field?: string } | null>(null);
   const [copied, setCopied] = useState(false);
   const [openedFor, setOpenedFor] = useState<string | null>(null);
+  const [payWaitSeconds, setPayWaitSeconds] = useState(0);
 
   const isMembership = Boolean(
     donateModal.isMembership || donateModal.program?.toLowerCase().includes("membership"),
   );
   const isEbook = Boolean(
-    donateModal.program?.includes("E-Book") || donateModal.program?.includes("ई-बुक"),
+    donateModal.program?.includes("E-Book") ||
+      donateModal.program?.includes("ई-बुक") ||
+      session?.program?.includes("E-Book") ||
+      session?.program?.includes("ई-बुक"),
   );
   const plan = MEMBERSHIP_PLANS.find((p) => p.id === planId) ?? MEMBERSHIP_PLANS[0];
   const activePresetAmounts: number[] =
@@ -205,6 +194,7 @@ export default function DonateModal({ minAmount }: { minAmount: number }) {
         if (prefill?.name) setDonorName(prefill.name);
         if (prefill?.email) setDonorEmail(prefill.email);
         if (prefill?.mobile) setDonorPhone(prefill.mobile);
+        if (prefill?.aadhaarNumber) setAadhaarNumber(prefill.aadhaarNumber);
         if (requestedPlan) {
           setPlanId(requestedPlan.id);
         } else {
@@ -298,7 +288,7 @@ export default function DonateModal({ minAmount }: { minAmount: number }) {
         }
         if (!res.ok) return;
         const data = await res.json();
-      void refreshUser();
+      await refreshUser();
         if (stopped) return;
         if (data.status === "PENDING_VERIFICATION" && step === "PAY") {
           // Marked as paid from another tab: hide the QR here too.
@@ -306,6 +296,10 @@ export default function DonateModal({ minAmount }: { minAmount: number }) {
           setStep("SUBMITTED");
         } else if (data.status === "VERIFIED") {
           clearSaved();
+          if (!isEbook) {
+            redirectToProfile();
+            return;
+          }
           setEmailSent(data.emailStatus === "SENT");
           setCertificateUrl(data.certificateUrl ?? null);
           setPassUrl(data.passUrl ?? null);
@@ -326,7 +320,33 @@ export default function DonateModal({ minAmount }: { minAmount: number }) {
     };
   }, [donateModal.isOpen, session, step]);
 
+  // Keep "I Have Completed the Payment" disabled for 12s when entering the PAY step.
+  useEffect(() => {
+    if (!donateModal.isOpen || step !== "PAY" || !session?.donationId) {
+      setPayWaitSeconds(0);
+      return;
+    }
+    setPayWaitSeconds(12);
+    const id = setInterval(() => {
+      setPayWaitSeconds((prev) => {
+        if (prev <= 1) {
+          clearInterval(id);
+          return 0;
+        }
+        return prev - 1;
+      });
+    }, 1000);
+    return () => clearInterval(id);
+  }, [donateModal.isOpen, step, session?.donationId]);
+
   if (!donateModal.isOpen) return null;
+
+  function redirectToProfile() {
+    resetAll();
+    closeDonateModal();
+    router.push("/account");
+    router.refresh();
+  }
 
   function handleClose() {
     // Once submitted, the Trust takes it from here (confirmation goes by email),
@@ -468,7 +488,7 @@ export default function DonateModal({ minAmount }: { minAmount: number }) {
         return;
       }
       const data = await res.json();
-      void refreshUser();
+      await refreshUser();
       const s: PaymentSession = {
         donationId: data.donationId,
         submitToken: data.submitToken,
@@ -494,7 +514,7 @@ export default function DonateModal({ minAmount }: { minAmount: number }) {
   // "I have completed the payment": tell the server (which emails the Trust for approval)
   // and swap the QR for the "submitted" screen.
   async function handlePaid() {
-    if (!session) return;
+    if (!session || payWaitSeconds > 0) return;
     setError(null);
     setBusy(true);
     try {
@@ -508,9 +528,13 @@ export default function DonateModal({ minAmount }: { minAmount: number }) {
         return;
       }
       const data = await res.json();
-      void refreshUser();
+      await refreshUser();
       if (data.status === "VERIFIED") {
         clearSaved();
+        if (!isEbook) {
+          redirectToProfile();
+          return;
+        }
         setStep("DONE");
       } else if (data.status === "CANCELLED" || data.status === "REJECTED") {
         clearSaved();
@@ -847,42 +871,73 @@ export default function DonateModal({ minAmount }: { minAmount: number }) {
             // Phones: one compact column. Laptops (md+): QR card left, details and actions right,
             // so the whole step fits on screen without scrolling.
             <div className="flex flex-col gap-3 md:grid md:grid-cols-[minmax(0,320px)_minmax(0,1fr)] md:gap-x-6 md:gap-y-3 md:items-start">
-              {/* Payment card, styled after the Trust's printed UPI standee */}
-              <div className="order-2 md:order-1 md:row-span-2 rounded-2xl border-[3px] border-[#C9A24B] bg-white overflow-hidden shadow-sm">
-                <div className="flex flex-col items-center text-center px-3 pt-3 pb-2.5 md:px-4 md:pt-4 md:pb-3">
-                  <div className="w-full flex items-center justify-center gap-2.5">
-                    <div className="relative w-11 h-11 md:w-14 md:h-14 shrink-0 rounded-full border-[3px] md:border-4 border-[#14532D] bg-white overflow-hidden shadow">
-                      <Image src="/images/logo.jpg" alt="Namo Bhagwate Vasudevaya Trust emblem" fill sizes="56px" className="object-cover" />
+              {/* Left column: QR card + UPI ID copy box below it */}
+              <div className="order-2 md:order-1 md:row-span-2 flex flex-col gap-2.5">
+                {/* Payment card, styled after the Trust's printed UPI standee */}
+                <div className="rounded-2xl border-[3px] border-[#C9A24B] bg-white overflow-hidden shadow-sm">
+                  <div className="flex flex-col items-center text-center px-3 pt-3 pb-2.5 md:px-4 md:pt-4 md:pb-3">
+                    <div className="w-full flex items-center justify-center gap-2.5">
+                      <div className="relative w-11 h-11 md:w-14 md:h-14 shrink-0 rounded-full border-[3px] md:border-4 border-[#14532D] bg-white overflow-hidden shadow">
+                        <Image src="/images/logo.jpg" alt="Namo Bhagwate Vasudevaya Trust emblem" fill sizes="56px" className="object-cover" />
+                      </div>
+                      <h4 className="font-sans text-base md:text-[17px] leading-tight font-extrabold tracking-tight uppercase text-[#14532D] text-left">
+                        {hi ? "नमो भगवते वासुदेवाय ट्रस्ट" : "Namo Bhagwate Vasudevaya Trust"}
+                      </h4>
                     </div>
-                    <h4 className="font-sans text-lg md:text-xl leading-tight font-extrabold tracking-tight uppercase text-[#14532D] text-left">
-                      {hi ? "नमो भगवते ट्रस्ट" : "Namo Bhagwate Trust"}
-                    </h4>
-                  </div>
 
-                  <div className="mt-2.5 bg-white">
-                    <QRCodeSVG
-                      value={session.qrData}
-                      size={224}
-                      level="M"
-                      marginSize={0}
-                      className="w-40 h-40 sm:w-48 sm:h-48 md:w-52 md:h-52"
-                      title={`UPI payment of ${formatINR(session.amount)} to ${session.upiName}`}
-                    />
-                  </div>
+                    <div className="mt-2.5 bg-white">
+                      <QRCodeSVG
+                        value={session.qrData}
+                        size={224}
+                        level="M"
+                        marginSize={0}
+                        className="w-40 h-40 sm:w-48 sm:h-48 md:w-52 md:h-52"
+                        title={`UPI payment of ${formatINR(session.amount)} to ${session.upiName}`}
+                      />
+                    </div>
 
-                  <div className="mt-2 w-full flex items-center gap-3">
-                    <span className="h-px flex-1 bg-linear-to-r from-transparent to-[#C9A24B]" />
-                    <span className="font-editorial text-lg md:text-xl font-bold text-[#14532D] whitespace-nowrap">
-                      {hi ? "स्कैन कर सहयोग करें" : "Scan & Support"}
-                    </span>
-                    <span className="h-px flex-1 bg-linear-to-l from-transparent to-[#C9A24B]" />
+                    <div className="mt-2 w-full flex items-center gap-3">
+                      <span className="h-px flex-1 bg-linear-to-r from-transparent to-[#C9A24B]" />
+                      <span className="font-editorial text-lg md:text-xl font-bold text-[#14532D] whitespace-nowrap">
+                        {hi ? "स्कैन कर सहयोग करें" : "Scan & Support"}
+                      </span>
+                      <span className="h-px flex-1 bg-linear-to-l from-transparent to-[#C9A24B]" />
+                    </div>
+                    <p className="hidden md:block text-xs text-[#2B201A]/75">
+                      {hi ? "एक बेहतर, संवेदनशील और स्वस्थ समाज के लिए" : "For a Better, Kinder & Healthier Society"}
+                    </p>
                   </div>
-                  <p className="hidden md:block text-xs text-[#2B201A]/75">
-                    {hi ? "एक बेहतर, संवेदनशील और स्वस्थ समाज के लिए" : "For a Better, Kinder & Healthier Society"}
-                  </p>
+                  <div className="bg-[#14532D] text-[#E9D9A6] text-center py-1.5 text-[10px] font-semibold tracking-[0.3em]">
+                    {hi ? "सेवा • संस्कार • समर्पण" : "SEVA • SANSKAR • SAMARPAN"}
+                  </div>
                 </div>
-                <div className="bg-[#14532D] text-[#E9D9A6] text-center py-1.5 text-[10px] font-semibold tracking-[0.3em]">
-                  {hi ? "सेवा • संस्कार • समर्पण" : "SEVA • SANSKAR • SAMARPAN"}
+
+                {/* UPI ID & Copy button below QR code */}
+                <div className="flex items-center justify-between gap-2 rounded-xl bg-[#14532D]/5 border border-[#14532D]/20 px-3.5 py-2.5">
+                  <div className="min-w-0">
+                    <p className="text-[10px] font-bold uppercase tracking-wider text-[#14532D]/70">
+                      {hi ? "यूपीआई आईडी" : "UPI ID"}
+                    </p>
+                    <p className="font-bold text-sm text-[#1F1A17] break-all">{session.upiId}</p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={copyUpiId}
+                    aria-label={copied ? (hi ? "UPI आईडी कॉपी हो गई" : "UPI ID copied") : (hi ? "UPI आईडी कॉपी करें" : "Copy UPI ID")}
+                    className="shrink-0 inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-white border border-[#14532D]/20 text-xs font-bold text-[#14532D] hover:bg-[#14532D]/5 cursor-pointer"
+                  >
+                    {copied ? (
+                      <>
+                        <Check className="w-3.5 h-3.5" />
+                        <span>{hi ? "कॉपी हुआ" : "Copied"}</span>
+                      </>
+                    ) : (
+                      <>
+                        <Copy className="w-3.5 h-3.5" />
+                        <span>{hi ? "कॉपी" : "Copy"}</span>
+                      </>
+                    )}
+                  </button>
                 </div>
               </div>
 
@@ -895,7 +950,7 @@ export default function DonateModal({ minAmount }: { minAmount: number }) {
                       : "your membership certificate is emailed to you once the Trust confirms the payment."}
                   </p>
                 )}
-                <div className="rounded-xl bg-[#14532D]/5 border border-[#14532D]/15 px-3.5 py-2.5 space-y-2">
+                <div className="rounded-xl bg-[#14532D]/5 border border-[#14532D]/15 px-3.5 py-2.5">
                   <div className="flex items-end justify-between gap-3">
                     <div>
                       <p className="text-[10px] font-bold uppercase tracking-wider text-[#14532D]/70">
@@ -910,59 +965,51 @@ export default function DonateModal({ minAmount }: { minAmount: number }) {
                       <p className="font-mono text-xs font-bold text-[#1F1A17] truncate">{session.donationId}</p>
                     </div>
                   </div>
-                  <div className="flex items-center justify-between gap-2 border-t border-[#14532D]/10 pt-2">
-                    <div className="min-w-0">
-                      <p className="text-[10px] font-bold uppercase tracking-wider text-[#14532D]/70">
-                        {hi ? "यूपीआई आईडी" : "UPI ID"}
-                      </p>
-                      <p className="font-bold text-sm text-[#1F1A17] break-all">{session.upiId}</p>
-                      {session.accountLabel && <p className="text-xs text-[#2B201A]/60">{session.accountLabel}</p>}
-                    </div>
+                </div>
+
+                <div className="rounded-xl bg-[#FBF2E7] border border-[#E7D8C8] px-3.5 py-2.5 text-xs text-[#2B201A]/85 space-y-1.5 leading-relaxed">
+                  <p className="font-bold text-[#14532D]">
+                    {hi ? "भुगतान कैसे करें:" : "How to pay:"}
+                  </p>
+                  <p>
+                    {hi
+                      ? "1. किसी भी UPI ऐप (GPay, PhonePe, Paytm, BHIM) से QR कोड स्कैन करें।"
+                      : "1. Scan the QR code using any UPI app (GPay, PhonePe, Paytm, BHIM)."}
+                  </p>
+                  <p>
+                    {hi
+                      ? "2. या QR के नीचे दी गई UPI ID कॉपी करें → अपने UPI ऐप में 'Pay to UPI ID' / 'Send Money' खोलें → UPI ID पेस्ट करके राशि दर्ज करें और भुगतान पूरा करें।"
+                      : "2. Or copy the UPI ID below the QR code → open 'Pay to UPI ID' / 'Send Money' in your UPI app → paste the UPI ID, enter the exact amount, and complete the payment."}
+                  </p>
+                  <p>
+                    {hi
+                      ? "3. भुगतान के बाद नीचे 'मैंने भुगतान पूरा कर लिया है' बटन पर क्लिक करें।"
+                      : "3. Once paid, click 'I Have Completed the Payment' below."}
+                  </p>
+                </div>
+
+                <div className="order-3 md:order-3 space-y-2 pt-1">
+                  {generalError}
+                  <div className="flex flex-col-reverse sm:flex-row sm:items-center sm:justify-between gap-2.5">
+                    <button type="button" onClick={resetAll} className="text-xs font-semibold text-[#2B201A]/65 hover:text-[#2B201A] py-1 text-center sm:text-left whitespace-nowrap">
+                      {isEbook
+                        ? hi
+                          ? "रद्द करें"
+                          : "Cancel"
+                        : hi
+                          ? "रद्द करें या राशि बदलें"
+                          : "Cancel or change amount"}
+                    </button>
                     <button
                       type="button"
-                      onClick={copyUpiId}
-                      aria-label={copied ? (hi ? "UPI आईडी कॉपी हो गई" : "UPI ID copied") : (hi ? "UPI आईडी कॉपी करें" : "Copy UPI ID")}
-                      className="shrink-0 p-1.5 rounded-md text-[#14532D]/70 hover:text-[#14532D] hover:bg-[#14532D]/5"
+                      onClick={handlePaid}
+                      disabled={busy || payWaitSeconds > 0}
+                      className="btn-primary !w-full sm:!w-auto !px-4 !py-2 !min-h-0 !text-xs disabled:opacity-55 disabled:cursor-not-allowed shrink-0"
                     >
-                      {copied ? <Check className="w-4 h-4" /> : <Copy className="w-4 h-4" />}
+                      {busy ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : null}
+                      <span>{hi ? "मैंने भुगतान कर दिया" : "I Have Paid"}</span>
                     </button>
                   </div>
-                </div>
-
-
-                <div className="space-y-2">
-                  <p className="text-[11px] font-bold uppercase tracking-wider text-[#2B201A]/60">
-                    {hi ? "UPI ऐप से भुगतान करें" : "Pay directly with"}
-                  </p>
-                  <div className="grid grid-cols-2 gap-2">
-                    {upiPayLinks(session).map((app) => (
-                      <a
-                        key={app.label}
-                        href={app.href}
-                        className="flex items-center justify-between rounded-xl border border-[#E7D8C8] bg-[#FBF2E7] px-3.5 py-2.5 text-sm font-bold text-[#2B201A] hover:border-[#E86F1D] hover:bg-[#FFF9F2] transition-colors"
-                      >
-                        <span>{app.label === "Other UPI app" && hi ? "अन्य UPI ऐप" : app.label}</span>
-                        <span className="text-[#2B201A]/40 text-base leading-none" aria-hidden="true">›</span>
-                      </a>
-                    ))}
-                  </div>
-                </div>
-
-                <div className="order-3 md:order-3 space-y-3">
-                  {generalError}
-                  <button type="button" onClick={handlePaid} disabled={busy} className="btn-primary w-full disabled:opacity-60 disabled:cursor-not-allowed">
-                    {busy ? <Loader2 className="w-4 h-4 animate-spin" /> : null}
-                    <span>{hi ? "मैंने भुगतान पूरा कर लिया है" : "I Have Completed the Payment"}</span>
-                  </button>
-                  <button type="button" onClick={resetAll} className="w-full text-xs font-semibold text-[#2B201A]/60 hover:text-[#2B201A] py-1">
-                    {isEbook
-                      ? hi
-                        ? "रद्द करें"
-                        : "Cancel"
-                      : hi
-                        ? "रद्द करें या राशि बदलें"
-                        : "Cancel or change amount"}
-                  </button>
                 </div>
               </div>
             </div>

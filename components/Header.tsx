@@ -56,7 +56,7 @@ function LogoSubTagline({ compact = false }: { compact?: boolean }) {
           fontWeight="700"
           fontFamily="sans-serif"
         >
-          घर-घर संस्कार, घर-घर गीता, घर-घर सेवा
+          हर घर संस्कार, हर घर सेवा, हर घर भक्ति
         </text>
 
         {/* Bottom Dotted Line */}

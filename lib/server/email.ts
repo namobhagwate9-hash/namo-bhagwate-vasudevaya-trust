@@ -3,7 +3,7 @@ import type { Donation, Order } from "@prisma/client";
 import nodemailer, { type Transporter } from "nodemailer";
 import { membershipValidUntil, planForProgram } from "@/lib/donation-config";
 import { certificateKey, certificateNumber, generateCertificatePdf } from "./certificate";
-import { generateEventPassPdf } from "./pass";
+import { generateEventPassPdf, generateMembershipPassPdf } from "./pass";
 import { donationCategory, type DonationCategory } from "./donation-category";
 import { publicBaseUrl } from "./donation";
 import { env, type Env } from "./env";
@@ -24,7 +24,7 @@ function confirmationEmail(
   d: Donation,
   ngoName: string,
   category: DonationCategory,
-  doc: { url: string; attached: boolean },
+  doc: { url: string; attached: boolean; passUrl?: string },
 ) {
   const amount = rupees(d.amountPaise);
   const date = istDate(d.verifiedAt ?? new Date());
@@ -37,7 +37,7 @@ function confirmationEmail(
     [category.kind === "membership" ? "Approved on" : "Date", date],
   ];
   if (category.kind === "membership") {
-    const plan = planForProgram(d.program);
+    const plan = planForProgram(d.program, d.amountPaise);
     const until = membershipValidUntil(plan, d.verifiedAt ?? new Date());
     rows.splice(1, 0, ["Membership", `${plan.title} (${plan.name})`], ["Valid until", until ? istDate(until) : "Lifetime"]);
   } else if (event) {
@@ -50,7 +50,7 @@ function confirmationEmail(
     membership: {
       subject: `Welcome! Membership Confirmation – ${ngoName}`,
       heading: "Membership confirmed",
-      thanks: `Thank you for becoming a ${planForProgram(d.program).title} of ${ngoName}. We received your contribution of ${amount}.`,
+      thanks: `Thank you for becoming a ${planForProgram(d.program, d.amountPaise).title} of ${ngoName}. We received your contribution of ${amount}.`,
       docName: "membership certificate",
       button: "View certificate online",
     },
@@ -96,6 +96,7 @@ function confirmationEmail(
     "",
     doc.attached ? `Your ${copy.docName} is attached to this email as a PDF.` : `Your ${copy.docName} is ready to view and download:`,
     doc.url,
+    ...(doc.passUrl ? ["", "View & print your Digital Member ID Card:", doc.passUrl] : []),
     "",
     "We sincerely appreciate your support.",
     "",
@@ -143,7 +144,8 @@ ${rows.map(([k, v]) => `<tr><td style="padding:10px 14px;font-size:13px;color:#6
 </td></tr>
 <tr><td align="center" style="padding:20px 28px 4px">
 <p style="margin:0 0 14px;font-size:15px;line-height:1.6">${doc.attached ? `Your <strong>${copy.docName}</strong> is attached to this email as a PDF.` : `Your <strong>${copy.docName}</strong> is ready.`}</p>
-<a href="${escapeHtml(doc.url)}" style="display:inline-block;background:${event ? "#E86F1D" : "#2F5A43"};color:#ffffff;text-decoration:none;font-weight:bold;font-size:14px;padding:11px 24px;border-radius:8px">${copy.button}</a>
+<a href="${escapeHtml(doc.url)}" style="display:inline-block;background:${event ? "#E86F1D" : "#2F5A43"};color:#ffffff;text-decoration:none;font-weight:bold;font-size:14px;padding:11px 24px;border-radius:8px;margin:4px">${copy.button}</a>
+${doc.passUrl ? `<a href="${escapeHtml(doc.passUrl)}" style="display:inline-block;background:#E86F1D;color:#ffffff;text-decoration:none;font-weight:bold;font-size:14px;padding:11px 24px;border-radius:8px;margin:4px">View Digital ID Card</a>` : ""}
 </td></tr>
 <tr><td style="padding:16px 28px 28px">
 <p style="margin:0 0 12px;font-size:15px;line-height:1.6">We sincerely appreciate your support.</p>
@@ -272,8 +274,56 @@ ${rows.map(([k, v]) => `<tr><td style="padding:10px 14px;font-size:13px;color:#6
   await sendToApprovers(donation, { subject, text, html }, "approved notice");
 }
 
+// Tells the donor that their payment submission was received and is pending verification. Never throws.
+export async function sendPaymentPendingEmail(donation: Donation) {
+  if (!donation.donorEmail || !donation.donorEmail.includes("@")) return;
+  const config = env();
+  const amount = rupees(donation.amountPaise);
+  const isMembership = donation.type === "MEMBERSHIP";
+  const subject = `${isMembership ? "Membership" : "Donation"} Payment Pending Verification (${donation.donationId}) – ${config.NGO_NAME}`;
+  const text = [
+    `Dear ${donation.donorName},`,
+    "",
+    `We have received your ${isMembership ? "membership" : "donation"} payment submission of ${amount} (${donation.donationId}).`,
+    "",
+    "Status: Pending Verification",
+    "Our Trust team is verifying your payment. Once verified, we will email your official confirmation along with your certificate" +
+      (isMembership ? " and Digital Member ID Card." : "."),
+    "",
+    "Regards,",
+    config.NGO_NAME,
+  ].join("\n");
+  const html = `<!doctype html><html><body style="margin:0;background:#FFF9F2;font-family:Arial,Helvetica,sans-serif;color:#2B201A">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td align="center" style="padding:24px 12px">
+<table role="presentation" width="100%" style="max-width:560px;background:#ffffff;border:1px solid #E7D8C8;border-radius:12px" cellpadding="0" cellspacing="0">
+<tr><td style="padding:28px 28px 8px">
+<p style="margin:0 0 4px;font-size:12px;letter-spacing:1px;text-transform:uppercase;color:#B8893E;font-weight:bold">${escapeHtml(config.NGO_NAME)}</p>
+<h1 style="margin:0 0 16px;font-size:22px;color:#B8893E">Payment Pending Verification</h1>
+<p style="margin:0 0 12px;font-size:15px;line-height:1.6">Dear ${escapeHtml(donation.donorName)},</p>
+<p style="margin:0 0 12px;font-size:15px;line-height:1.6">Thank you! We have received your ${isMembership ? "membership" : "donation"} payment submission of <strong>${amount}</strong>.</p>
+<p style="margin:0 0 12px;font-size:15px;line-height:1.6">Our Trust team is currently verifying your payment. Once verified, you will receive a confirmation email with your official certificate${isMembership ? " and Digital Member ID Card" : ""}.</p>
+</td></tr>
+<tr><td style="padding:8px 28px 20px">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#FBF2E7;border-radius:8px">
+<tr><td style="padding:10px 14px;font-size:13px;color:#6B5B4E">${isMembership ? "Membership ID" : "Donation ID"}</td><td style="padding:10px 14px;font-size:14px;font-weight:bold;text-align:right">${escapeHtml(donation.donationId)}</td></tr>
+<tr><td style="padding:10px 14px;font-size:13px;color:#6B5B4E">Amount</td><td style="padding:10px 14px;font-size:14px;font-weight:bold;text-align:right">${escapeHtml(amount)}</td></tr>
+<tr><td style="padding:10px 14px;font-size:13px;color:#6B5B4E">Status</td><td style="padding:10px 14px;font-size:14px;font-weight:bold;color:#B8893E;text-align:right">Pending Verification</td></tr>
+</table>
+</td></tr>
+<tr><td style="padding:0 28px 28px">
+<p style="margin:0;font-size:15px;line-height:1.6">Regards,<br>${escapeHtml(config.NGO_NAME)}</p>
+</td></tr>
+</table></td></tr></table></body></html>`;
+  try {
+    const sent = await deliver(config, { to: donation.donorEmail, subject, text, html });
+    if (!sent.ok) console.warn(`[email] pending notice failed (${sent.error}) for ${donation.donationId}`);
+  } catch (e) {
+    console.warn(`[email] pending notice error for ${donation.donationId}:`, e instanceof Error ? e.message : e);
+  }
+}
+
 // Tells the approvers (APPROVAL_EMAILS) about a payment to approve, with the approve link:
-// when the QR is shown and again when the donor marks it as paid. Never throws.
+// when the donor marks it as paid. Never throws.
 export async function sendApprovalRequestEmail(donation: Donation, approveUrl: string) {
   const config = env();
   const msg = approvalRequestEmail(donation, approveUrl, config.NGO_NAME, config.UPI_ID ?? "the Trust's UPI ID");
@@ -293,6 +343,8 @@ export async function sendConfirmationEmail(donation: Donation) {
     category.kind === "event"
       ? `${publicBaseUrl()}/pass/${donation.donationId}?k=${k}`
       : `${publicBaseUrl()}/certificate/${donation.donationId}?k=${k}`;
+  const passUrl =
+    category.kind === "membership" ? `${publicBaseUrl()}/pass/${donation.donationId}?k=${k}` : undefined;
 
   // A document that fails to render must not hold up the confirmation itself.
   let pdf: Uint8Array | null = null;
@@ -305,7 +357,16 @@ export async function sendConfirmationEmail(donation: Donation) {
     console.error(`[${category.kind === "event" ? "event-pass" : "certificate"}] ${donation.donationId}:`, e instanceof Error ? e.message : e);
   }
 
-  const { subject, text, html } = confirmationEmail(donation, config.NGO_NAME, category, { url: docUrl, attached: Boolean(pdf) });
+  let memberCardPdf: Uint8Array | null = null;
+  if (category.kind === "membership" && passUrl) {
+    try {
+      memberCardPdf = await generateMembershipPassPdf(donation, passUrl);
+    } catch (e) {
+      console.error(`[member-card] ${donation.donationId}:`, e instanceof Error ? e.message : e);
+    }
+  }
+
+  const { subject, text, html } = confirmationEmail(donation, config.NGO_NAME, category, { url: docUrl, attached: Boolean(pdf), passUrl });
 
   const attachments: Attachment[] = [];
   if (pdf) {
@@ -315,6 +376,13 @@ export async function sendConfirmationEmail(donation: Donation) {
           ? `Event-Pass-${donation.donationId}.pdf`
           : `${category.kind === "membership" ? "Membership" : "Donation"}-Certificate-${certificateNumber(donation.donationId).replace(/\//g, "-")}.pdf`,
       content: Buffer.from(pdf),
+      contentType: "application/pdf",
+    });
+  }
+  if (memberCardPdf) {
+    attachments.push({
+      filename: `Digital-Member-Card-${donation.donationId}.pdf`,
+      content: Buffer.from(memberCardPdf),
       contentType: "application/pdf",
     });
   }

@@ -64,17 +64,29 @@ export function findPlan(id: string) {
   return MEMBERSHIP_PLANS.find((p) => p.id === id);
 }
 
-// Memberships store the plan's name in `program`. Unknown names fall back to the basic plan.
-export function planForProgram(program: string | null | undefined): MembershipPlan {
+// Memberships store the plan's name in `program`. Supports prefixed/cell names and amount fallback.
+export function planForProgram(
+  program: string | null | undefined,
+  amountPaise?: number | null,
+): MembershipPlan {
   const norm = program?.trim().toLowerCase() || "";
-  return (
+  const byName =
     MEMBERSHIP_PLANS.find(
       (p) =>
         p.name.toLowerCase() === norm ||
         p.id === norm ||
-        (p.id === "basic" && (norm === "membership" || norm.includes("basic")))
-    ) ?? MEMBERSHIP_PLANS[0]
-  );
+        norm.includes(p.name.toLowerCase()) ||
+        norm.includes(p.id),
+    );
+  if (byName) return byName;
+
+  if (typeof amountPaise === "number" && amountPaise > 0) {
+    const wholeRupees = Math.floor(amountPaise / 100);
+    const byAmount = MEMBERSHIP_PLANS.find((p) => p.price === wholeRupees);
+    if (byAmount) return byAmount;
+  }
+
+  return MEMBERSHIP_PLANS[0];
 }
 
 // Last day of a yearly membership that starts on `start`; null for lifetime plans.
