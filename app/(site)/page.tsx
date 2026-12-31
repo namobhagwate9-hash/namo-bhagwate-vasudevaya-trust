@@ -181,6 +181,20 @@ export default function HomePage() {
             height={941}
           />
 
+          {/* Crisp transparent seal overlay aligned to wall emblem */}
+          <div
+            className="absolute z-10 pointer-events-none select-none aspect-square"
+            style={{ left: "20.95%", top: "1.18%", width: "11.92%" }}
+          >
+            <Image
+              src="/images/hero-seal.png"
+              alt="Om Namo Bhagavate Vasudevaya Seal"
+              fill
+              className="object-contain"
+              priority
+            />
+          </div>
+
           {/* Semantic live H1 for SEO */}
           <h1 className="sr-only">Namo Bhagwate Vasudevaya Trust</h1>
 
@@ -217,6 +231,20 @@ export default function HomePage() {
             width={1672}
             height={941}
           />
+
+          {/* Crisp transparent seal overlay aligned to wall emblem */}
+          <div
+            className="absolute z-10 pointer-events-none select-none aspect-square"
+            style={{ left: "20.95%", top: "1.18%", width: "11.92%" }}
+          >
+            <Image
+              src="/images/hero-seal.png"
+              alt="Om Namo Bhagavate Vasudevaya Seal"
+              fill
+              className="object-contain"
+              priority
+            />
+          </div>
 
           {/* Mobile Floating Action Buttons */}
           <div className="absolute bottom-3 inset-x-0 z-20 px-3 flex items-center justify-center gap-2">
