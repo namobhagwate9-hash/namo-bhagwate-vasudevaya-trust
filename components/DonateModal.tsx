@@ -872,7 +872,7 @@ export default function DonateModal({ minAmount }: { minAmount: number }) {
             // so the whole step fits on screen without scrolling.
             <div className="flex flex-col gap-3 md:grid md:grid-cols-[minmax(0,320px)_minmax(0,1fr)] md:gap-x-6 md:gap-y-3 md:items-start">
               {/* Left column: QR card + UPI ID copy box below it */}
-              <div className="order-2 md:order-1 md:row-span-2 flex flex-col gap-2.5">
+              <div className="order-2 md:order-1 md:col-start-1 md:row-start-1 md:row-span-2 flex flex-col gap-2.5">
                 {/* Payment card, styled after the Trust's printed UPI standee */}
                 <div className="rounded-2xl border-[3px] border-[#C9A24B] bg-white overflow-hidden shadow-sm">
                   <div className="flex flex-col items-center text-center px-3 pt-3 pb-2.5 md:px-4 md:pt-4 md:pb-3">
@@ -941,7 +941,7 @@ export default function DonateModal({ minAmount }: { minAmount: number }) {
                 </div>
               </div>
 
-              <div className="order-1 md:order-2 space-y-3">
+              <div className="order-1 md:order-2 md:col-start-2 md:row-start-1 space-y-3">
                 {session.membership && (
                   <p className="text-xs text-[#2B201A]/75">
                     <strong>{localizeProgramName(session.program, hi)}</strong>:{" "}
@@ -987,29 +987,29 @@ export default function DonateModal({ minAmount }: { minAmount: number }) {
                       : "3. Once paid, click 'I Have Completed the Payment' below."}
                   </p>
                 </div>
+              </div>
 
-                <div className="order-3 md:order-3 space-y-2 pt-1">
-                  {generalError}
-                  <div className="flex flex-col-reverse sm:flex-row sm:items-center sm:justify-between gap-2.5">
-                    <button type="button" onClick={resetAll} className="text-xs font-semibold text-[#2B201A]/65 hover:text-[#2B201A] py-1 text-center sm:text-left whitespace-nowrap">
-                      {isEbook
-                        ? hi
-                          ? "रद्द करें"
-                          : "Cancel"
-                        : hi
-                          ? "रद्द करें या राशि बदलें"
-                          : "Cancel or change amount"}
-                    </button>
-                    <button
-                      type="button"
-                      onClick={handlePaid}
-                      disabled={busy || payWaitSeconds > 0}
-                      className="btn-primary !w-full sm:!w-auto !px-4 !py-2 !min-h-0 !text-xs disabled:opacity-55 disabled:cursor-not-allowed shrink-0"
-                    >
-                      {busy ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : null}
-                      <span>{hi ? "मैंने भुगतान कर दिया" : "I Have Paid"}</span>
-                    </button>
-                  </div>
+              <div className="order-3 md:order-3 md:col-start-2 md:row-start-2 space-y-2 pt-1">
+                {generalError}
+                <div className="flex flex-col-reverse sm:flex-row sm:items-center sm:justify-between gap-2.5">
+                  <button type="button" onClick={resetAll} className="text-xs font-semibold text-[#2B201A]/65 hover:text-[#2B201A] py-1 text-center sm:text-left whitespace-nowrap">
+                    {isEbook
+                      ? hi
+                        ? "रद्द करें"
+                        : "Cancel"
+                      : hi
+                        ? "रद्द करें या राशि बदलें"
+                        : "Cancel or change amount"}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handlePaid}
+                    disabled={busy || payWaitSeconds > 0}
+                    className="btn-primary !w-full sm:!w-auto !px-4 !py-2 !min-h-0 !text-xs disabled:opacity-55 disabled:cursor-not-allowed shrink-0"
+                  >
+                    {busy ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : null}
+                    <span>{hi ? "मैंने भुगतान कर दिया" : "I Have Paid"}</span>
+                  </button>
                 </div>
               </div>
             </div>
