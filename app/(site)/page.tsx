@@ -689,7 +689,7 @@ export default function HomePage() {
                 <div className="relative w-44 h-52 sm:w-56 sm:h-64 lg:w-60 lg:h-72 rounded-2xl overflow-hidden border-[3px] border-[#E86F1D]/40 ring-4 ring-[#FFF3E7] shadow-xl">
                   <Image
                     src="/images/vp-jitender.jpg"
-                    alt="Shri Jitender Ji - Vice President, Namo Bhagwate Vasudevaya Trust"
+                    alt="Shri Jitender Narwal Ji - Vice President, Namo Bhagwate Vasudevaya Trust"
                     fill
                     className="object-cover object-top"
                   />
@@ -708,7 +708,7 @@ export default function HomePage() {
                     {lang === "hi" ? "नमो भगवते वासुदेवाय ट्रस्ट" : "Namo Bhagwate Vasudevaya Trust"}
                   </p>
                   <h3 className="font-editorial text-2xl sm:text-3xl lg:text-4xl font-extrabold text-[#E86F1D] mt-1">
-                    {lang === "hi" ? "श्री जितेन्द्र जी" : "Shri Jitender Ji"}
+                    {lang === "hi" ? "श्री जितेन्द्र नारवाल जी" : "Shri Jitender Narwal Ji"}
                   </h3>
                 </div>
 
@@ -718,7 +718,7 @@ export default function HomePage() {
                     {lang === "hi" ? "7+ वर्षों से ट्रस्ट से जुड़े" : "7+ Years with the Trust"}
                   </span>
                   <span className="px-3 py-1 rounded-lg bg-[#FFF3E7] border border-[#E86F1D]/30 text-[#8C3607] text-xs sm:text-[13px] font-bold">
-                    {lang === "hi" ? "भाजपा एवं आरएसएस कार्यकर्ता" : "Former BJP Member • RSS Contributor"}
+                    {lang === "hi" ? "भाजपा में सेवा दूत • पूर्व आरएसएस कार्यकर्ता" : "Seva Doot in BJP • Formerly with RSS"}
                   </span>
                   <span className="px-3 py-1 rounded-lg bg-[#FBF6F0] border border-[#E7D8C8] text-[#4A3728] text-xs sm:text-[13px] font-semibold">
                     {lang === "hi" ? "कथूरा, सोनीपत (हरियाणा)" : "Kathura, Sonipat (Haryana)"}
@@ -727,8 +727,8 @@ export default function HomePage() {
 
                 <p className="text-sm sm:text-base text-[#3D2B1F] leading-relaxed">
                   {lang === "hi"
-                    ? "श्री जितेन्द्र जी पिछले 7 वर्षों से भी अधिक समय से नमो भगवते वासुदेवाय ट्रस्ट से जुड़कर निरंतर सेवा कार्यों में सक्रिय हैं। इससे पूर्व वे भारतीय जनता पार्टी (BJP) से जुड़े रहे हैं तथा राष्ट्रीय स्वयंसेवक संघ (RSS) के लिए भी समर्पित भाव से कार्य कर चुके हैं।"
-                    : "Shri Jitender Ji has been associated with Namo Bhagwate Vasudevaya Trust for over 7 years, actively guiding its community welfare and spiritual outreach initiatives. He has previously been associated with the Bharatiya Janata Party (BJP) and has worked dedicatedly with the Rashtriya Swayamsevak Sangh (RSS) in service of society and culture."}
+                    ? "श्री जितेन्द्र नारवाल जी पिछले 7 वर्षों से भी अधिक समय से नमो भगवते वासुदेवाय ट्रस्ट से जुड़कर निरंतर सेवा कार्यों में सक्रिय हैं। वे पूर्व में राष्ट्रीय स्वयंसेवक संघ (RSS) से जुड़े रहे हैं और वर्तमान में भारतीय जनता पार्टी (BJP) में सेवा दूत के रूप में समाज व राष्ट्र सेवा में सक्रिय भूमिका निभा रहे हैं।"
+                    : "Shri Jitender Narwal Ji has been associated with Namo Bhagwate Vasudevaya Trust for over 7 years, actively guiding its community welfare and spiritual outreach initiatives. Formerly associated with the Rashtriya Swayamsevak Sangh (RSS), he currently serves as a Seva Doot in the Bharatiya Janata Party (BJP), dedicated to social and cultural service."}
                 </p>
               </div>
             </div>
